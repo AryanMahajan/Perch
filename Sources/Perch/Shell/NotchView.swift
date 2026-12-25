@@ -39,19 +39,30 @@ struct NotchView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    /// Solid black at the top, to merge with the camera housing, fading to glass at the bottom.
+    /// Glass panel. Black behind the header, to merge with the camera housing, then clearing towards
+    /// the bottom. Some black stays throughout so white text is readable over bright windows.
     private var background: some View {
         let shape = NotchShape(topRadius: topRadius, bottomRadius: expanded ? 28 : 10)
+        let headerEnd = min(state.notchSize.height / state.selected.size.height, 0.3)
         return ZStack {
             // Kept as its own layer: content passed to glassEffect is drawn as part of the glass.
             Color.clear.glassEffect(expanded ? .regular : .identity, in: shape)
             shape.fill(LinearGradient(
                 stops: [
-                    .init(color: .black, location: 0.45),
-                    .init(color: .black.opacity(expanded ? 0.55 : 1), location: 1),
+                    .init(color: .black, location: headerEnd),
+                    .init(color: .black.opacity(expanded ? 0.62 : 1), location: headerEnd + 0.3),
+                    .init(color: .black.opacity(expanded ? 0.3 : 1), location: 1),
                 ],
                 startPoint: .top, endPoint: .bottom
             ))
+            // Light catching the lower edge.
+            shape.stroke(LinearGradient(
+                stops: [
+                    .init(color: .clear, location: headerEnd),
+                    .init(color: .white.opacity(expanded ? 0.28 : 0), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            ), lineWidth: 1)
         }
     }
 
