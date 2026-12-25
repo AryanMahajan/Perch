@@ -84,3 +84,7 @@ Perch makes no network requests. See [Privacy](docs/PRIVACY.md) for what it stor
 
 - [Development](docs/DEVELOPMENT.md): how the code is organised, building, signing and adding a tab
 - [Privacy](docs/PRIVACY.md): what Perch reads and stores
+
+## License
+
+[MIT](LICENSE)
