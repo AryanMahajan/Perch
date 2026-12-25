@@ -1,16 +1,76 @@
-# Contributing to Perch
+# Perch: setup and contributing
 
-These rules are for everyone, whether you write the code yourself or use an AI agent. Agents should read this file before changing anything.
+For everyone, whether you work by hand or with an AI agent. Agents should read this file before doing anything.
 
-Perch is a macOS notch app in Swift. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) explains how it works.
+Perch is a macOS notch app in Swift, with no outside dependencies. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) explains how it works.
 
-## Build and check
+# Setup
+
+## 1. Check the Mac
+
+```sh
+sw_vers -productVersion   # 27.0 or later
+uname -m                  # arm64
+swift --version           # Swift 6.2 or later
+```
+
+- If `swift` is missing, install Apple's Command Line Tools with `xcode-select --install`. It opens a window that the person has to confirm. Full Xcode isn't needed.
+- If macOS is older than 27, stop. Perch won't run, and lowering the version in `Package.swift` won't fix that.
+
+## 2. Get the code
+
+Skip this if you're already in the project folder.
+
+```sh
+git clone https://github.com/AryanMahajan/Perch.git
+cd Perch
+```
+
+## 3. Build and open
 
 ```sh
 ./scripts/build.sh --run
 ```
 
-It needs macOS 27 and Swift 6.2 or later. Full Xcode isn't required. There is no test suite yet, so run the app and try what you changed.
+This creates `build/Perch.app`, closes any running Perch and opens the new one. The first build takes the longest. Use the script rather than `swift run`, which leaves out the icons and the media helper.
+
+## 4. Check that it works
+
+```sh
+pgrep -lx Perch                                          # prints a process number
+codesign --verify --deep --strict build/Perch.app        # prints nothing if it's fine
+```
+
+Then ask the person to look, since an agent usually can't see the screen:
+
+- There's a bird in the menu bar. Perch has no Dock icon.
+- Moving the pointer to the notch opens the panel, and moving away closes it.
+
+## 5. Install it (optional)
+
+Quit Perch from the bird menu, move `build/Perch.app` to Applications and open it there. Turn on **Start at Login** in the bird menu only after moving it. To make a DMG instead, run `./scripts/make-dmg.sh`.
+
+## Permissions
+
+Perch opens without any. macOS asks when a feature first needs one, and only the person should answer. Agents shouldn't change privacy settings themselves. The [README](README.md#permissions) lists what each one is for.
+
+macOS may forget them after a rebuild. [Signing](docs/DEVELOPMENT.md#signing) explains how to avoid that.
+
+## If something goes wrong
+
+| Problem | Try |
+|---|---|
+| `external macro implementation type 'SwiftUIMacros.StateMacro' could not be found` | The code uses `@State`, which needs full Xcode. Write `State(initialValue:)` as the other views do. |
+| The build fails after updating macOS or the tools | Delete the `.build` folder and build again. |
+| Perch is running but nothing opens | Check that the pointer reaches the very top of the screen. On a Mac without a notch, aim for the middle of the menu bar. |
+| Two Perches appear in search | There's a second copy on the Mac. Keep one. |
+| macOS blocks a downloaded copy | System Settings → Privacy & Security → **Open Anyway**. Copies you build yourself aren't blocked. |
+
+If the build still fails, show the full error before changing any code.
+
+# Contributing
+
+There is no test suite yet, so run the app and try what you changed.
 
 ## Must follow
 

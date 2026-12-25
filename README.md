@@ -46,9 +46,9 @@ This creates `build/Perch.app` and opens it. To keep it, move it to your Applica
 
 Open a coding agent that can run commands on your Mac, such as Claude Code, Codex or Cursor, and paste this:
 
-> Clone https://github.com/AryanMahajan/Perch.git and read AGENTS.md. Check that this Mac has macOS 27 and Swift 6.2 or later, and tell me before installing anything. Then run ./scripts/build.sh --run and confirm that Perch is running. If the build fails, show me the error and explain it before changing any code.
+> Clone https://github.com/AryanMahajan/Perch.git, then follow the Setup section of AGENTS.md. Ask me before installing anything.
 
-To change something, describe it in the same chat. `AGENTS.md` gives the agent the project's rules.
+To change something, describe it in the same chat. [AGENTS.md](AGENTS.md) gives the agent the setup steps and the project's rules.
 
 ### After it opens
 
@@ -104,7 +104,7 @@ Perch makes no network requests. See [Privacy](docs/PRIVACY.md) for what it stor
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome, whether or not you use an AI agent. [AGENTS.md](AGENTS.md) has the short list of rules.
+Bug reports, ideas and pull requests are welcome, whether or not you use an AI agent. [AGENTS.md](AGENTS.md) has the setup guide and a short list of rules.
 
 ## Documentation
 
