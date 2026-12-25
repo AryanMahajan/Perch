@@ -7,20 +7,36 @@ final class NotchState {
     var isExpanded = false
     var notchSize = CGSize.zero
     let modules: [PerchModule]
-    let timer: FocusTimer
+    let model: AppModel
     var selected: PerchModule
 
-    init?(modules: [PerchModule], timer: FocusTimer) {
+    init?(model: AppModel) {
+        let modules = model.modules
         guard let first = modules.first else { return nil }
         self.modules = modules
-        self.timer = timer
+        self.model = model
         selected = first
     }
 
-    /// The closed notch grows sideways to show the timer while it runs.
-    var isLive: Bool { timer.isRunning }
+    /// What the closed notch shows beside the camera, most important first.
+    enum LiveActivity { case none, level, timer, music }
+    var live: LiveActivity {
+        if model.levels.current != nil { return .level }
+        if model.timer.isRunning { return .timer }
+        return model.music.isPlaying ? .music : .none
+    }
+
+    private var liveSideWidth: CGFloat {
+        switch live {
+        case .none: 0
+        case .level: LevelLiveView.sideWidth
+        case .timer: FocusLiveView.sideWidth
+        case .music: MusicLiveView.sideWidth(announcing: model.music.isAnnouncing)
+        }
+    }
+
     var closedSize: CGSize {
-        CGSize(width: notchSize.width + (isLive ? FocusLiveView.sideWidth * 2 : 0), height: notchSize.height)
+        CGSize(width: notchSize.width + liveSideWidth * 2, height: notchSize.height)
     }
 
     func select(_ id: String) {
@@ -43,8 +59,7 @@ final class NotchController {
     private static let pollInterval = Duration.milliseconds(16)
 
     private let state: NotchState
-    private let tray: TrayStore
-    private let todos: TodoStore
+    private let model: AppModel
     private let panel: NotchPanel
     private var geometry: NotchGeometry
     private var mouseMonitor: Any?
@@ -59,11 +74,10 @@ final class NotchController {
     /// Development aid: PERCH_PIN=1 keeps the panel open.
     private let isPinned = ProcessInfo.processInfo.environment["PERCH_PIN"] == "1"
 
-    init?(modules: [PerchModule], tray: TrayStore, timer: FocusTimer, todos: TodoStore) {
-        guard let screen = NotchGeometry.preferredScreen(), let state = NotchState(modules: modules, timer: timer) else { return nil }
+    init?(model: AppModel) {
+        guard let screen = NotchGeometry.preferredScreen(), let state = NotchState(model: model) else { return nil }
         self.state = state
-        self.tray = tray
-        self.todos = todos
+        self.model = model
         dragCountAtMouseDown = dragPasteboard.changeCount
         geometry = NotchGeometry(screen: screen, maxPanelSize: state.maxPanelSize)
         state.notchSize = geometry.notchSize
@@ -72,7 +86,7 @@ final class NotchController {
         let host = NSHostingView(rootView: NotchView(state: state))
         host.sizingOptions = []
         host.safeAreaRegions = []
-        panel.contentView = DropContainerView(content: host, state: state, tray: tray)
+        panel.contentView = DropContainerView(content: host, state: state, tray: model.tray)
         panel.setFrame(geometry.windowFrame, display: true)
         panel.orderFrontRegardless()
 
@@ -145,7 +159,7 @@ final class NotchController {
 
         while !Task.isCancelled {
             // Ignoring the mouse in the middle of our own drag could cut it off.
-            if tray.isDraggingOut {
+            if model.tray.isDraggingOut {
                 leftAt = nil
                 try? await Task.sleep(for: Self.pollInterval)
                 continue
@@ -157,7 +171,7 @@ final class NotchController {
             if !isMouseDown { isIncomingDrag = false }
 
             // Don't close in the middle of a drag that started in the panel, or of typing a task.
-            let isTyping = panel.isKeyWindow && !todos.draft.isEmpty
+            let isTyping = panel.isKeyWindow && !model.todos.draft.isEmpty
             if inside || isTyping || isPinned || isMenuOpen || (isMouseDown && !isIncomingDrag) {
                 leftAt = nil
             } else if let since = leftAt {

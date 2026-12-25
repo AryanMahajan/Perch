@@ -1,26 +1,30 @@
 import AppKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let model = AppModel()
+    private let levelsItem = NSMenuItem(title: "Show Volume and Brightness in Notch", action: #selector(toggleLevels), keyEquivalent: "")
     private var notch: NotchController?
     private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let tray = TrayStore()
-        let timer = FocusTimer(defaults: .standard)
-        let todos = TodoStore()
-        notch = NotchController(
-            modules: [.home, .system, .tray(tray), .focus(timer, todos: todos)],
-            tray: tray, timer: timer, todos: todos
-        )
+        notch = NotchController(model: model)
         NSApp.mainMenu = Self.editMenu()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "bird", accessibilityDescription: "Perch")
         let menu = NSMenu()
+        menu.delegate = self
+        levelsItem.target = self
+        menu.addItem(levelsItem)
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Perch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         statusItem = item
     }
+
+    func menuNeedsUpdate(_ menu: NSMenu) { levelsItem.state = model.levels.isEnabled ? .on : .off }
+
+    @objc private func toggleLevels() { model.levels.toggle() }
 
     /// Never visible, but without it Command-C, V, X, A and Z don't work in text fields.
     private static func editMenu() -> NSMenu {

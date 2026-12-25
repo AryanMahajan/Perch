@@ -7,7 +7,7 @@ struct NotchView: View {
     private var expanded: Bool { state.isExpanded }
     private var topRadius: CGFloat { expanded ? 14 : 6 }
     private var size: CGSize { expanded ? state.selected.size : state.closedSize }
-    private var visible: Bool { expanded || state.isLive }
+    private var visible: Bool { expanded || state.live != .none }
 
     private var animation: Animation {
         if reduceMotion { return .easeOut(duration: 0.15) }
@@ -24,8 +24,8 @@ struct NotchView: View {
             if expanded {
                 panelContent
                     .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
-            } else if state.isLive {
-                FocusLiveView(timer: state.timer, notchWidth: state.notchSize.width)
+            } else {
+                liveContent
                     .frame(height: state.notchSize.height)
                     .transition(.opacity)
             }
@@ -35,7 +35,7 @@ struct NotchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(animation, value: expanded)
         .animation(animation, value: state.selected.id)
-        .animation(animation, value: state.isLive)
+        .animation(animation, value: state.closedSize)
         .environment(\.colorScheme, .dark)
     }
 
@@ -66,6 +66,16 @@ struct NotchView: View {
         }
     }
 
+    @ViewBuilder private var liveContent: some View {
+        switch state.live {
+        case .none: EmptyView()
+        case .level:
+            if let level = state.model.levels.current { LevelLiveView(level: level, notchWidth: state.notchSize.width) }
+        case .timer: FocusLiveView(timer: state.model.timer, notchWidth: state.notchSize.width)
+        case .music: MusicLiveView(player: state.model.music, notchWidth: state.notchSize.width)
+        }
+    }
+
     private var panelContent: some View {
         VStack(spacing: 0) {
             header
@@ -85,27 +95,34 @@ struct NotchView: View {
     /// Tabs sit against the notch, so they don't move when the panel changes size.
     private var header: some View {
         HStack(spacing: 0) {
-            HStack(spacing: Self.tabSpacing) {
-                ForEach(state.modules) { tabButton($0) }
-            }
-            .background(alignment: .leading) {
-                // One highlight that slides between tabs.
-                Capsule()
-                    .fill(.white.opacity(0.18))
-                    .frame(width: Self.tabSize.width, height: Self.tabSize.height)
-                    .offset(x: CGFloat(selectedIndex) * (Self.tabSize.width + Self.tabSpacing))
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.trailing, 8)
+            tabs(state.modules.prefix(tabsOnLeft))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, 8)
             Color.clear.frame(width: state.notchSize.width)
-            Color.clear.frame(maxWidth: .infinity).padding(.leading, 8)
+            tabs(state.modules.dropFirst(tabsOnLeft))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 8)
         }
         .frame(height: state.notchSize.height)
     }
 
     private static let tabSize = CGSize(width: 34, height: 22)
     private static let tabSpacing: CGFloat = 2
-    private var selectedIndex: Int { state.modules.firstIndex { $0.id == state.selected.id } ?? 0 }
+    private var tabsOnLeft: Int { (state.modules.count + 1) / 2 }
+
+    private func tabs(_ modules: ArraySlice<PerchModule>) -> some View {
+        let selected = modules.firstIndex { $0.id == state.selected.id }
+        return HStack(spacing: Self.tabSpacing) {
+            ForEach(modules) { tabButton($0) }
+        }
+        .background(alignment: .leading) {
+            // One highlight that slides between the tabs on each side.
+            Capsule()
+                .fill(.white.opacity(selected == nil ? 0 : 0.18))
+                .frame(width: Self.tabSize.width, height: Self.tabSize.height)
+                .offset(x: CGFloat((selected ?? modules.startIndex) - modules.startIndex) * (Self.tabSize.width + Self.tabSpacing))
+        }
+    }
 
     private func tabButton(_ module: PerchModule) -> some View {
         let isSelected = module.id == state.selected.id
