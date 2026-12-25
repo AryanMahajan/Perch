@@ -20,7 +20,19 @@ Perch can also replace the macOS volume and brightness pop-up with a small one b
 
 ## Install
 
-You need macOS 27 and Apple's Command Line Tools with Swift 6.2 or later. Full Xcode isn't needed. If you don't have the tools, run `xcode-select --install`.
+Perch needs macOS 27 and a Mac with Apple silicon.
+
+### Download
+
+1. Download the `.dmg` from [Releases](https://github.com/AryanMahajan/Perch/releases), open it and drag Perch to Applications.
+2. Open Perch. macOS will block it the first time, because it isn't notarized by Apple.
+3. Go to System Settings → Privacy & Security, scroll down and click **Open Anyway**.
+
+Only do this if you trust the source. Otherwise, build it yourself.
+
+### Build it yourself
+
+You need Apple's Command Line Tools with Swift 6.2 or later. Full Xcode isn't needed. If you don't have the tools, run `xcode-select --install`.
 
 ```sh
 git clone https://github.com/AryanMahajan/Perch.git
@@ -28,7 +40,17 @@ cd Perch
 ./scripts/build.sh --run
 ```
 
-This creates `build/Perch.app` and opens it. To keep it, move it to your Applications folder.
+This creates `build/Perch.app` and opens it. To keep it, move it to your Applications folder. To make a DMG instead, run `./scripts/make-dmg.sh`.
+
+### Build it with an AI agent
+
+Open a coding agent that can run commands on your Mac, such as Claude Code, Codex or Cursor, and paste this:
+
+> Clone https://github.com/AryanMahajan/Perch.git and read AGENTS.md. Check that this Mac has macOS 27 and Swift 6.2 or later, and tell me before installing anything. Then run ./scripts/build.sh --run and confirm that Perch is running. If the build fails, show me the error and explain it before changing any code.
+
+To change something, describe it in the same chat. `AGENTS.md` gives the agent the project's rules.
+
+### After it opens
 
 Perch has no Dock icon. Look for the bird in the menu bar, which has these options:
 
@@ -79,6 +101,10 @@ Perch makes no network requests. See [Privacy](docs/PRIVACY.md) for what it stor
 
 - Not yet tested with full-screen apps or external displays.
 - Some features use private macOS functions, so a macOS update could break them. [Development](docs/DEVELOPMENT.md#private-macos-functions) lists them. For the same reason, Perch can't be sold on the Mac App Store.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome, whether or not you use an AI agent. [AGENTS.md](AGENTS.md) has the short list of rules.
 
 ## Documentation
 

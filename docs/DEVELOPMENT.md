@@ -7,6 +7,7 @@ Perch is a Swift package that uses SwiftUI and AppKit, with no outside dependenc
 ```sh
 ./scripts/build.sh          # builds build/Perch.app
 ./scripts/build.sh --run    # also restarts Perch
+./scripts/make-dmg.sh       # also packs it into build/Perch-<version>.dmg
 PERCH_PIN=1 build/Perch.app/Contents/MacOS/Perch   # keeps the panel open; quit the running copy first
 swift scripts/make-icon.swift   # redraws the app and menu bar icons
 ```
@@ -24,6 +25,15 @@ The default signature is ad-hoc, so macOS treats each build as a new app and for
 ```sh
 PERCH_SIGN_ID="Your Certificate Name" ./scripts/build.sh --run
 ```
+
+### Releasing
+
+GitHub Actions builds a DMG for every push to `main` and every pull request. Find it under Artifacts on the run's page. To publish a release:
+
+1. Change `CFBundleShortVersionString` in `Resources/Info.plist`, and raise `CFBundleVersion` by one.
+2. Commit, then push a matching tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+The workflow stops if the tag and version differ. The app is signed ad-hoc and isn't notarized, so people have to allow it in System Settings the first time.
 
 ## Layout
 
