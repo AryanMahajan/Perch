@@ -4,15 +4,16 @@ set -euo pipefail
 cd "${0:A:h}/.."
 
 swift build -c release
-bin="$(swift build -c release --show-bin-path)/Perch"
+bin="$(swift build -c release --show-bin-path)"
 app="build/Perch.app"
 
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS"
-cp "$bin" "$app/Contents/MacOS/Perch"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks"
+cp "$bin/Perch" "$app/Contents/MacOS/Perch"
+cp "$bin/libPerchNowPlaying.dylib" "$app/Contents/Frameworks/"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 # Ad-hoc signature. Set PERCH_SIGN_ID to a real identity to keep permissions across rebuilds.
-codesign --force --sign "${PERCH_SIGN_ID:--}" "$app"
+codesign --force --sign "${PERCH_SIGN_ID:--}" "$app/Contents/Frameworks/libPerchNowPlaying.dylib" "$app"
 echo "Built $app"
 
 if [[ "${1:-}" == "--run" ]]; then
