@@ -23,6 +23,8 @@ final class TrayStore {
     private(set) var items: [TrayItem] = []
     /// Where a file being dragged over the panel would land.
     var dropZone: DropZone?
+    /// Progress or a problem with a conversion.
+    private(set) var status: String?
     /// A tray file is being dragged to another app. The panel must stay as it is until the drag ends.
     @ObservationIgnored var isDraggingOut = false
 
@@ -81,6 +83,19 @@ final class TrayStore {
         // Perch is a background app, so its AirDrop window would otherwise open behind others.
         NSApp.activate()
         service.perform(withItems: urls)
+    }
+
+    /// Adds the converted files to the tray. The original stays as it is.
+    func convert(_ url: URL, to format: FileConverter.Format) async {
+        status = "Converting to \(format.rawValue)…"
+        do {
+            add(try await FileConverter.convert(url, to: format))
+            status = nil
+        } catch {
+            status = "Couldn't convert \(url.lastPathComponent)"
+            try? await Task.sleep(for: .seconds(4))
+            status = nil
+        }
     }
 
     private func save() {

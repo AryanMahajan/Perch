@@ -51,7 +51,7 @@ struct TrayView: View {
                 .scrollIndicators(.never)
                 .frame(maxHeight: .infinity)
                 HStack {
-                    Text("\(store.items.count) \(store.items.count == 1 ? "item" : "items")").foregroundStyle(.secondary)
+                    Text(store.status ?? "\(store.items.count) \(store.items.count == 1 ? "item" : "items")").foregroundStyle(.secondary)
                     Spacer()
                     Button("Clear") { store.removeAll() }
                         .buttonStyle(.pressable)

@@ -70,10 +70,20 @@ final class FileDragNSView: NSView, NSDraggingSource {
             menu.addItem(withTitle: "Open", action: #selector(openFile), keyEquivalent: "")
             menu.addItem(withTitle: "Show in Finder", action: #selector(showInFinder), keyEquivalent: "")
             menu.addItem(withTitle: "AirDrop…", action: #selector(airDrop), keyEquivalent: "")
+            let formats = FileConverter.formats(for: item.url)
+            if !formats.isEmpty {
+                let submenu = NSMenu()
+                for format in formats {
+                    let entry = submenu.addItem(withTitle: format.rawValue, action: #selector(convert(_:)), keyEquivalent: "")
+                    entry.representedObject = format.rawValue
+                    entry.target = self
+                }
+                menu.addItem(withTitle: "Convert to", action: nil, keyEquivalent: "").submenu = submenu
+            }
             menu.addItem(.separator())
         }
         menu.addItem(withTitle: "Remove from Tray", action: #selector(removeFromTray), keyEquivalent: "")
-        menu.items.forEach { $0.target = self }
+        for entry in menu.items where entry.submenu == nil { entry.target = self }
         return menu
     }
 
@@ -83,5 +93,11 @@ final class FileDragNSView: NSView, NSDraggingSource {
 
     @objc private func showInFinder() { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
     @objc private func airDrop() { store.airDrop([item.url]) }
+    @objc private func convert(_ sender: NSMenuItem) {
+        guard let format = (sender.representedObject as? String).flatMap(FileConverter.Format.init) else { return }
+        let url = item.url
+        Task { [store] in await store.convert(url, to: format) }
+    }
+
     @objc private func removeFromTray() { store.remove(item.id) }
 }
