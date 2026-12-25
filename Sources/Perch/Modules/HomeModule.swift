@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension PerchModule {
-    static let home = PerchModule(id: "home", title: "Home", symbol: "house.fill", size: CGSize(width: 400, height: 150)) { AnyView(HomeView()) }
+    static let home = PerchModule(id: "home", title: "Home", symbol: "house.fill", size: CGSize(width: 440, height: 150)) { AnyView(HomeView()) }
 }
 
 private struct HomeView: View {

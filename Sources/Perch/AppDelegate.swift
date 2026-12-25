@@ -5,7 +5,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        notch = NotchController(modules: [.home, .system])
+        let tray = TrayStore()
+        notch = NotchController(modules: [.home, .system, .tray(tray)], tray: tray)
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "bird", accessibilityDescription: "Perch")

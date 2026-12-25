@@ -41,6 +41,13 @@ struct NotchGeometry {
         return area.contains(point)
     }
 
+    /// A more forgiving target around the notch, for opening it while dragging a file.
+    func isNearNotch(_ point: CGPoint) -> Bool {
+        var area = topCentered(CGSize(width: notchSize.width + 60, height: notchSize.height + 16))
+        area.size.height += 2
+        return area.contains(point)
+    }
+
     private func topCentered(_ size: CGSize) -> CGRect {
         CGRect(x: screenFrame.midX - size.width / 2, y: screenFrame.maxY - size.height,
                width: size.width, height: size.height)

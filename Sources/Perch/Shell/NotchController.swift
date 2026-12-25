@@ -15,6 +15,11 @@ final class NotchState {
         selected = first
     }
 
+    func select(_ id: String) {
+        guard selected.id != id, let module = modules.first(where: { $0.id == id }) else { return }
+        selected = module
+    }
+
     var maxPanelSize: CGSize {
         CGSize(width: modules.map(\.size.width).max() ?? 0, height: modules.map(\.size.height).max() ?? 0)
     }
@@ -33,14 +38,21 @@ final class NotchController {
     private let panel: NotchPanel
     private var geometry: NotchGeometry
     private var mouseMonitor: Any?
+    private let dragPasteboard = NSPasteboard(name: .drag)
+    /// The drag pasteboard keeps old contents, so a new drag shows up as a change since the last click.
+    private var dragCountAtMouseDown: Int
+    /// The panel was opened by a file dragged from another app.
+    private var isIncomingDrag = false
+    private var isMenuOpen = false
     private var openTask: Task<Void, Never>?
     private var trackingTask: Task<Void, Never>?
     /// Development aid: PERCH_PIN=1 keeps the panel open.
     private let isPinned = ProcessInfo.processInfo.environment["PERCH_PIN"] == "1"
 
-    init?(modules: [PerchModule]) {
+    init?(modules: [PerchModule], tray: TrayStore) {
         guard let screen = NotchGeometry.preferredScreen(), let state = NotchState(modules: modules) else { return nil }
         self.state = state
+        dragCountAtMouseDown = dragPasteboard.changeCount
         geometry = NotchGeometry(screen: screen, maxPanelSize: state.maxPanelSize)
         state.notchSize = geometry.notchSize
         panel = NotchPanel(frame: geometry.windowFrame)
@@ -48,13 +60,20 @@ final class NotchController {
         let host = NSHostingView(rootView: NotchView(state: state))
         host.sizingOptions = []
         host.safeAreaRegions = []
-        panel.contentView = host
+        panel.contentView = DropContainerView(content: host, state: state, tray: tray)
         panel.setFrame(geometry.windowFrame, display: true)
         panel.orderFrontRegardless()
 
         // Fires for events sent to other apps, which is all of them while the panel is closed.
-        mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in
-            MainActor.assumeIsolated { self?.pointerMoved() }
+        mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDown, .leftMouseDragged]) { [weak self] event in
+            let type = event.type
+            MainActor.assumeIsolated { self?.handleMouse(type) }
+        }
+        // An open context menu can extend past the panel, which must not close underneath it.
+        for (name, isOpen) in [(NSMenu.didBeginTrackingNotification, true), (NSMenu.didEndTrackingNotification, false)] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.isMenuOpen = isOpen }
+            }
         }
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
@@ -63,6 +82,24 @@ final class NotchController {
         }
 
         if isPinned { open() }
+    }
+
+    private func handleMouse(_ type: NSEvent.EventType) {
+        switch type {
+        case .leftMouseDown: dragCountAtMouseDown = dragPasteboard.changeCount
+        case .leftMouseDragged: fileDragged()
+        default: pointerMoved()
+        }
+    }
+
+    /// Opens the tray when a file is dragged up to the notch.
+    private func fileDragged() {
+        guard !state.isExpanded, geometry.isNearNotch(NSEvent.mouseLocation),
+              dragPasteboard.changeCount != dragCountAtMouseDown,
+              dragPasteboard.types?.contains(.fileURL) == true else { return }
+        isIncomingDrag = true
+        state.select(PerchModule.trayID)
+        open()
     }
 
     private func pointerMoved() {
@@ -98,8 +135,11 @@ final class NotchController {
             let inside = geometry.contains(NSEvent.mouseLocation, panelSize: state.selected.size)
             if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
 
+            let isMouseDown = NSEvent.pressedMouseButtons != 0
+            if !isMouseDown { isIncomingDrag = false }
+
             // Don't close in the middle of a drag that started in the panel.
-            if inside || isPinned || NSEvent.pressedMouseButtons != 0 {
+            if inside || isPinned || isMenuOpen || (isMouseDown && !isIncomingDrag) {
                 leftAt = nil
             } else if let since = leftAt {
                 if clock.now - since >= Self.closeDelay {
