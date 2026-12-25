@@ -2,7 +2,7 @@ import SwiftUI
 
 extension PerchModule {
     static func clipboard(_ store: ClipboardStore) -> PerchModule {
-        PerchModule(id: "clipboard", title: "Clipboard", symbol: "doc.on.clipboard", size: CGSize(width: 500, height: 236)) {
+        PerchModule(id: "clipboard", title: "Clipboard", symbol: "doc.on.clipboard", size: CGSize(width: 540, height: 236)) {
             AnyView(ClipboardView(store: store))
         }
     }
@@ -20,14 +20,14 @@ private struct ClipboardView: View {
                     Text("Things you copy will show up here").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
                     accessHint
                     Button("Turn off") { store.setEnabled(false) }
-                        .buttonStyle(.pressable).font(.system(size: 11, weight: .medium))
+                        .buttonStyle(.quiet).font(.system(size: 11, weight: .medium))
                 }
             } else {
                 list
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.top, 8)
+        .padding(.top, 10)
         .animation(.smooth(duration: 0.25), value: store.items.map(\.id))
         .animation(.smooth(duration: 0.25), value: store.isEnabled)
         .onAppear { store.check() }
@@ -67,8 +67,8 @@ private struct ClipboardView: View {
             HStack(spacing: 14) {
                 Text("Click to copy again").foregroundStyle(.secondary)
                 Spacer()
-                Button("Turn off") { store.setEnabled(false) }.buttonStyle(.pressable)
-                Button("Clear") { store.removeAll() }.buttonStyle(.pressable)
+                Button("Turn off") { store.setEnabled(false) }.buttonStyle(.quiet)
+                Button("Clear") { store.removeAll() }.buttonStyle(.quiet)
             }
             .font(.system(size: 11, weight: .medium))
             .padding(.horizontal, 10)

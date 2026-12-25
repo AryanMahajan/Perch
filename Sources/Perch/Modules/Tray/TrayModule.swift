@@ -54,7 +54,7 @@ struct TrayView: View {
                     Text(store.status ?? "\(store.items.count) \(store.items.count == 1 ? "item" : "items")").foregroundStyle(.secondary)
                     Spacer()
                     Button("Clear") { store.removeAll() }
-                        .buttonStyle(.pressable)
+                        .buttonStyle(.quiet)
                         .help("Empties the tray. Your files stay where they are.")
                 }
                 .font(.system(size: 11, weight: .medium))

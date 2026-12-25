@@ -91,6 +91,7 @@ private struct PlayerCard: View {
                 }
                 .lineLimit(1)
                 .contentTransition(.opacity)
+                .help([track.title, track.artist].filter { !$0.isEmpty }.joined(separator: "\n"))
                 progress
                 Group {
                     if current.canControl {

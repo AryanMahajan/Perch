@@ -24,7 +24,7 @@ private struct FocusView: View {
 
     private var timerColumn: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 6) {
+            HStack(spacing: 10) {
                 VStack(spacing: 6) { lengthButton(-5); lengthButton(-1) }
                 dial
                 VStack(spacing: 6) { lengthButton(5); lengthButton(1) }
@@ -64,7 +64,7 @@ private struct FocusView: View {
                 }
             }
         }
-        .frame(width: 104, height: 104)
+        .frame(width: 96, height: 96)
     }
 
     /// Fades out once a phase has started, since its length can't change halfway through.
@@ -104,10 +104,17 @@ private struct FocusView: View {
 
     private var todoColumn: some View {
         VStack(spacing: 6) {
-            TextField("Add a task", text: Binding(get: { todos.draft }, set: { todos.draft = $0 }))
+            TextField("", text: Binding(get: { todos.draft }, set: { todos.draft = $0 }))
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .onSubmit { todos.addDraft() }
+                .accessibilityLabel("Add a task")
+                .background(alignment: .leading) {
+                    // The built-in placeholder is as bright as typed text here.
+                    if todos.draft.isEmpty {
+                        Text("Add a task").font(.system(size: 13)).foregroundStyle(.white.opacity(0.5)).accessibilityHidden(true)
+                    }
+                }
                 .padding(.horizontal, 12)
                 .frame(height: 30)
                 .background(.white.opacity(0.13), in: .capsule)
@@ -130,7 +137,7 @@ private struct FocusView: View {
                     Text("\(todos.openCount) left").foregroundStyle(.secondary)
                     Spacer()
                     if todos.openCount < todos.items.count {
-                        Button("Clear done") { todos.removeDone() }.buttonStyle(.pressable)
+                        Button("Clear done") { todos.removeDone() }.buttonStyle(.quiet)
                     }
                 }
                 .font(.system(size: 11, weight: .medium))

@@ -6,7 +6,7 @@ extension PerchModule {
         let controls = SystemControls()
         return PerchModule(
             id: "system", title: "System", symbol: "gauge.with.dots.needle.50percent",
-            size: CGSize(width: 540, height: 260)
+            size: CGSize(width: 540, height: 248)
         ) { AnyView(SystemView(stats: stats, controls: controls)) }
     }()
 }
@@ -42,7 +42,8 @@ private struct SystemView: View {
         .padding(.top, 10)
         .task { await stats.run() }
         .task {
-            // These can also change outside Perch.
+            // These can also change outside Perch. Waits first, so reading them doesn't interrupt the opening animation.
+            try? await Task.sleep(for: .milliseconds(400))
             while !Task.isCancelled {
                 controls.refresh()
                 try? await Task.sleep(for: .seconds(1))
@@ -116,12 +117,18 @@ private struct SystemView: View {
 
     private func usageText(_ usage: SystemStats.Usage?, style: ByteCountFormatStyle.Style) -> String {
         guard let usage else { return "–" }
-        return "\(Int64(usage.used).formatted(.byteCount(style: style))) used"
+        return "\(Self.size(Double(usage.used), style)) used"
     }
 
     private func freeText(_ usage: SystemStats.Usage?) -> String {
         guard let usage else { return "–" }
-        return "\(Int64(usage.total - usage.used).formatted(.byteCount(style: .file))) free"
+        return "\(Self.size(Double(usage.total - usage.used), .file)) free"
+    }
+
+    /// One decimal below 100, none above, such as 14.5 GB and 899 GB.
+    private static func size(_ bytes: Double, _ style: ByteCountFormatStyle.Style) -> String {
+        let gigabytes = bytes / (style == .memory ? 1_073_741_824 : 1_000_000_000)
+        return "\(gigabytes.formatted(.number.precision(.fractionLength(gigabytes < 100 ? 1 : 0)))) GB"
     }
 }
 
@@ -173,8 +180,6 @@ private struct ActionButton: View {
     let symbol: String
     let isOn: Bool
     let action: () -> Void
-    // Spelled out because the @State macro plugin only ships with full Xcode, not the Command Line Tools.
-    private let isHovered = State(initialValue: false)
 
     var body: some View {
         Button(action: action) {
@@ -183,13 +188,11 @@ private struct ActionButton: View {
                 .foregroundStyle(isOn ? .black : .white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 34)
-                .background(.white.opacity(isOn ? 0.92 : isHovered.wrappedValue ? 0.22 : 0.13), in: .capsule)
+                .background(.white.opacity(isOn ? 0.92 : 0.13), in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.pressable)
-        .animation(.easeOut(duration: 0.15), value: isHovered.wrappedValue)
         .animation(.smooth(duration: 0.2), value: isOn)
-        .onHover { isHovered.wrappedValue = $0 }
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
