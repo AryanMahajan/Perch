@@ -72,7 +72,6 @@ struct NotchView: View {
         case .level:
             if let level = state.model.levels.current { LevelLiveView(level: level, notchWidth: state.notchSize.width) }
         case .timer: FocusLiveView(timer: state.model.timer, notchWidth: state.notchSize.width)
-        case .music: MusicLiveView(player: state.model.music, notchWidth: state.notchSize.width)
         }
     }
 

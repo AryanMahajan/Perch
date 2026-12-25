@@ -19,11 +19,10 @@ final class NotchState {
     }
 
     /// What the closed notch shows beside the camera, most important first.
-    enum LiveActivity { case none, level, timer, music }
+    enum LiveActivity { case none, level, timer }
     var live: LiveActivity {
         if model.levels.current != nil { return .level }
-        if model.timer.isRunning { return .timer }
-        return model.music.isPlaying ? .music : .none
+        return model.timer.isRunning ? .timer : .none
     }
 
     private var liveSideWidth: CGFloat {
@@ -31,7 +30,6 @@ final class NotchState {
         case .none: 0
         case .level: LevelLiveView.sideWidth
         case .timer: FocusLiveView.sideWidth
-        case .music: MusicLiveView.sideWidth(announcing: model.music.isAnnouncing)
         }
     }
 
