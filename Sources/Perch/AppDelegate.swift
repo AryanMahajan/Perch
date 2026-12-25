@@ -3,6 +3,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = AppModel()
     private let levelsItem = NSMenuItem(title: "Show Volume and Brightness in Notch", action: #selector(toggleLevels), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: "Start at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private var notch: NotchController?
     private var statusItem: NSStatusItem?
 
@@ -11,20 +12,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.mainMenu = Self.editMenu()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "bird", accessibilityDescription: "Perch")
+        item.button?.image = Self.menuBarIcon()
         let menu = NSMenu()
         menu.delegate = self
         levelsItem.target = self
+        loginItem.target = self
         menu.addItem(levelsItem)
+        menu.addItem(loginItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Perch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         statusItem = item
     }
 
-    func menuNeedsUpdate(_ menu: NSMenu) { levelsItem.state = model.levels.isEnabled ? .on : .off }
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        levelsItem.state = model.levels.isEnabled ? .on : .off
+        loginItem.state = LoginItem.isEnabled ? .on : .off
+    }
 
     @objc private func toggleLevels() { model.levels.toggle() }
+
+    @objc private func toggleLogin() { LoginItem.toggle() }
+
+    private static func menuBarIcon() -> NSImage? {
+        let image = Bundle.main.image(forResource: "MenuBarIcon") ?? NSImage(systemSymbolName: "bird", accessibilityDescription: nil)
+        image?.size = NSSize(width: 18, height: 18)
+        // Lets macOS colour it to suit the menu bar.
+        image?.isTemplate = true
+        image?.accessibilityDescription = "Perch"
+        return image
+    }
 
     /// Never visible, but without it Command-C, V, X, A and Z don't work in text fields.
     private static func editMenu() -> NSMenu {

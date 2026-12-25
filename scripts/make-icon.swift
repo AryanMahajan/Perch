@@ -1,4 +1,4 @@
-// Draws Resources/AppIcon.icns. Run from the project folder after changing it: swift scripts/make-icon.swift
+// Draws Resources/AppIcon.icns and Resources/MenuBarIcon.pdf. Run from the project folder after changing it: swift scripts/make-icon.swift
 import AppKit
 
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
@@ -11,8 +11,11 @@ func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
 func draw(in c: CGContext) {
     let body = CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 185, cornerHeight: 185, transform: nil)
     c.addPath(body); c.setFillColor(color(0x000000)); c.fillPath()
+    drawBird(in: c, color: color(0xFFFFFF), lineWidth: 36)
+}
 
-    // A bird in flight, as one line.
+/// A bird in flight, as one line.
+func drawBird(in c: CGContext, color: CGColor, lineWidth: CGFloat) {
     let bird = CGMutablePath()
     bird.move(to: point(788, 604))                                                                    // beak
     bird.addLine(to: point(722, 640))
@@ -27,9 +30,18 @@ func draw(in c: CGContext) {
     bird.closeSubpath()
     c.translateBy(x: -13, y: -42)
     c.addPath(bird)
-    c.setStrokeColor(color(0xFFFFFF)); c.setLineWidth(36); c.setLineCap(.round); c.setLineJoin(.round)
+    c.setStrokeColor(color); c.setLineWidth(lineWidth); c.setLineCap(.round); c.setLineJoin(.round)
     c.strokePath()
 }
+
+// The menu bar icon is just the bird, with a heavier line because it's so small.
+var page = CGRect(x: 0, y: 0, width: 600, height: 600)
+let pdf = CGContext(URL(fileURLWithPath: "Resources/MenuBarIcon.pdf") as CFURL, mediaBox: &page, nil)!
+pdf.beginPDFPage(nil)
+pdf.translateBy(x: -212, y: -212)
+drawBird(in: pdf, color: color(0x000000), lineWidth: 46)
+pdf.endPDFPage()
+pdf.closePDF()
 
 let folder = FileManager.default.temporaryDirectory.appending(path: "Perch-\(UUID().uuidString).iconset")
 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
