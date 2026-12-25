@@ -6,7 +6,7 @@ extension PerchModule {
         let controls = SystemControls()
         return PerchModule(
             id: "system", title: "System", symbol: "gauge.with.dots.needle.50percent",
-            size: CGSize(width: 540, height: 216)
+            size: CGSize(width: 540, height: 260)
         ) { AnyView(SystemView(stats: stats, controls: controls)) }
     }()
 }
@@ -25,6 +25,10 @@ private struct SystemView: View {
                     gauge("Battery", battery.fraction, detail: batteryText(battery), tint: batteryTint(battery))
                 }
             }
+            HStack(spacing: 16) {
+                LevelSlider(title: "Volume", symbol: volumeSymbol, value: controls.isMuted == true ? 0 : controls.volume) { controls.changeVolume(to: $0) }
+                LevelSlider(title: "Brightness", symbol: "sun.max.fill", value: controls.brightness) { controls.changeBrightness(to: $0) }
+            }
             if let message = controls.message {
                 Text(message)
                     .font(.system(size: 11))
@@ -38,13 +42,17 @@ private struct SystemView: View {
         .padding(.top, 10)
         .task { await stats.run() }
         .task {
-            // Mute and appearance can also change outside Perch.
+            // These can also change outside Perch.
             while !Task.isCancelled {
                 controls.refresh()
                 try? await Task.sleep(for: .seconds(1))
             }
         }
         .onDisappear { controls.clearMessage() }
+    }
+
+    private var volumeSymbol: String {
+        controls.isMuted == true || controls.volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill"
     }
 
     private var actions: some View {
@@ -114,6 +122,49 @@ private struct SystemView: View {
     private func freeText(_ usage: SystemStats.Usage?) -> String {
         guard let usage else { return "–" }
         return "\(Int64(usage.total - usage.used).formatted(.byteCount(style: .file))) free"
+    }
+}
+
+/// Drag or click anywhere along it. Dimmed when there's nothing to adjust.
+private struct LevelSlider: View {
+    let title: String
+    let symbol: String
+    let value: Float?
+    let change: (Float) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .medium))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 20)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.18))
+                    Capsule().fill(.white).frame(width: proxy.size.width * CGFloat(value ?? 0))
+                }
+                .frame(height: 8)
+                .clipShape(.capsule)
+                .frame(maxHeight: .infinity)
+                // Taller than the bar looks, so it's easy to grab.
+                .contentShape(.rect)
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { change(Float(min(max($0.location.x / proxy.size.width, 0), 1))) }
+                )
+            }
+        }
+        .frame(height: 24)
+        .opacity(value == nil ? 0.35 : 1)
+        .disabled(value == nil)
+        .help(title)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value.map { "\(Int(($0 * 100).rounded())) percent" } ?? "unavailable")
+        .accessibilityAdjustableAction { direction in
+            guard let value else { return }
+            change(min(max(value + (direction == .increment ? 0.0625 : -0.0625), 0), 1))
+        }
     }
 }
 

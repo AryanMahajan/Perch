@@ -9,6 +9,9 @@ final class SystemControls {
     private(set) var isDarkMode = false
     /// Nil when the current output (some HDMI displays, for example) can't be muted.
     private(set) var isMuted: Bool?
+    /// Nil when the output or screen has no level Perch can change.
+    private(set) var volume: Float?
+    private(set) var brightness: Float?
     private(set) var message: String?
 
     @ObservationIgnored private var awakeAssertion = IOPMAssertionID(0)
@@ -16,6 +19,8 @@ final class SystemControls {
     func refresh() {
         isDarkMode = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleInterfaceStyle"] as? String == "Dark"
         isMuted = AudioOutput.isMuted
+        volume = AudioOutput.volume
+        brightness = BuiltInDisplay.brightness
     }
 
     func clearMessage() { message = nil }
@@ -51,6 +56,19 @@ final class SystemControls {
         } else {
             message = "Allow Perch in System Settings → Privacy & Security → Automation."
         }
+    }
+
+    // MARK: Volume and brightness
+
+    func changeVolume(to value: Float) {
+        guard AudioOutput.setVolume(value) else { return }
+        volume = value
+        // The same as the volume keys: silent at zero, and moving it brings the sound back.
+        if let isMuted, isMuted != (value == 0), AudioOutput.setMuted(value == 0) { self.isMuted = value == 0 }
+    }
+
+    func changeBrightness(to value: Float) {
+        if BuiltInDisplay.setBrightness(value) { brightness = value }
     }
 
     // MARK: Mute
