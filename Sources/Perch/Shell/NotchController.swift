@@ -7,12 +7,20 @@ final class NotchState {
     var isExpanded = false
     var notchSize = CGSize.zero
     let modules: [PerchModule]
+    let timer: FocusTimer
     var selected: PerchModule
 
-    init?(modules: [PerchModule]) {
+    init?(modules: [PerchModule], timer: FocusTimer) {
         guard let first = modules.first else { return nil }
         self.modules = modules
+        self.timer = timer
         selected = first
+    }
+
+    /// The closed notch grows sideways to show the timer while it runs.
+    var isLive: Bool { timer.isRunning }
+    var closedSize: CGSize {
+        CGSize(width: notchSize.width + (isLive ? FocusLiveView.sideWidth * 2 : 0), height: notchSize.height)
     }
 
     func select(_ id: String) {
@@ -36,6 +44,7 @@ final class NotchController {
 
     private let state: NotchState
     private let tray: TrayStore
+    private let todos: TodoStore
     private let panel: NotchPanel
     private var geometry: NotchGeometry
     private var mouseMonitor: Any?
@@ -50,10 +59,11 @@ final class NotchController {
     /// Development aid: PERCH_PIN=1 keeps the panel open.
     private let isPinned = ProcessInfo.processInfo.environment["PERCH_PIN"] == "1"
 
-    init?(modules: [PerchModule], tray: TrayStore) {
-        guard let screen = NotchGeometry.preferredScreen(), let state = NotchState(modules: modules) else { return nil }
+    init?(modules: [PerchModule], tray: TrayStore, timer: FocusTimer, todos: TodoStore) {
+        guard let screen = NotchGeometry.preferredScreen(), let state = NotchState(modules: modules, timer: timer) else { return nil }
         self.state = state
         self.tray = tray
+        self.todos = todos
         dragCountAtMouseDown = dragPasteboard.changeCount
         geometry = NotchGeometry(screen: screen, maxPanelSize: state.maxPanelSize)
         state.notchSize = geometry.notchSize
@@ -106,7 +116,7 @@ final class NotchController {
 
     private func pointerMoved() {
         guard !state.isExpanded else { return }
-        guard geometry.contains(NSEvent.mouseLocation) else {
+        guard geometry.contains(NSEvent.mouseLocation, size: state.closedSize) else {
             openTask?.cancel()
             openTask = nil
             return
@@ -117,7 +127,7 @@ final class NotchController {
             try? await Task.sleep(for: Self.openDelay)
             guard !Task.isCancelled, let self else { return }
             openTask = nil
-            if geometry.contains(NSEvent.mouseLocation) { open() }
+            if geometry.contains(NSEvent.mouseLocation, size: state.closedSize) { open() }
         }
     }
 
@@ -140,14 +150,15 @@ final class NotchController {
                 try? await Task.sleep(for: Self.pollInterval)
                 continue
             }
-            let inside = geometry.contains(NSEvent.mouseLocation, panelSize: state.selected.size)
+            let inside = geometry.contains(NSEvent.mouseLocation, size: state.selected.size)
             if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
 
             let isMouseDown = NSEvent.pressedMouseButtons != 0
             if !isMouseDown { isIncomingDrag = false }
 
-            // Don't close in the middle of a drag that started in the panel.
-            if inside || isPinned || isMenuOpen || (isMouseDown && !isIncomingDrag) {
+            // Don't close in the middle of a drag that started in the panel, or of typing a task.
+            let isTyping = panel.isKeyWindow && !todos.draft.isEmpty
+            if inside || isTyping || isPinned || isMenuOpen || (isMouseDown && !isIncomingDrag) {
                 leftAt = nil
             } else if let since = leftAt {
                 if clock.now - since >= Self.closeDelay {
@@ -165,7 +176,11 @@ final class NotchController {
         trackingTask?.cancel()
         trackingTask = nil
         panel.ignoresMouseEvents = true
-        if panel.isKeyWindow { panel.resignKey() }
+        if panel.isKeyWindow {
+            // Hands the keyboard back to the app you were using.
+            panel.orderOut(nil)
+            panel.orderFrontRegardless()
+        }
         state.isExpanded = false
     }
 

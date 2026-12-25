@@ -6,7 +6,8 @@ struct NotchView: View {
 
     private var expanded: Bool { state.isExpanded }
     private var topRadius: CGFloat { expanded ? 14 : 6 }
-    private var size: CGSize { expanded ? state.selected.size : state.notchSize }
+    private var size: CGSize { expanded ? state.selected.size : state.closedSize }
+    private var visible: Bool { expanded || state.isLive }
 
     private var animation: Animation {
         if reduceMotion { return .easeOut(duration: 0.15) }
@@ -17,12 +18,16 @@ struct NotchView: View {
         ZStack(alignment: .top) {
             background
                 // Invisible while closed. On closing, it fades only once it has shrunk back to the notch.
-                .animation(expanded ? .linear(duration: 0.05) : .linear(duration: 0.08).delay(0.16)) {
-                    $0.opacity(expanded ? 1 : 0)
+                .animation(visible ? .linear(duration: 0.05) : .linear(duration: 0.08).delay(0.16)) {
+                    $0.opacity(visible ? 1 : 0)
                 }
             if expanded {
                 panelContent
                     .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
+            } else if state.isLive {
+                FocusLiveView(timer: state.timer, notchWidth: state.notchSize.width)
+                    .frame(height: state.notchSize.height)
+                    .transition(.opacity)
             }
         }
         // The concave corners extend outside the body on each side.
@@ -30,6 +35,7 @@ struct NotchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(animation, value: expanded)
         .animation(animation, value: state.selected.id)
+        .animation(animation, value: state.isLive)
         .environment(\.colorScheme, .dark)
     }
 

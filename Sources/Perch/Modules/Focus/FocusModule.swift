@@ -1,0 +1,172 @@
+import SwiftUI
+
+extension PerchModule {
+    static func focus(_ timer: FocusTimer, todos: TodoStore) -> PerchModule {
+        PerchModule(id: "focus", title: "Focus", symbol: "checklist", size: CGSize(width: 540, height: 216)) {
+            AnyView(FocusView(timer: timer, todos: todos))
+        }
+    }
+}
+
+private struct FocusView: View {
+    let timer: FocusTimer
+    let todos: TodoStore
+
+    var body: some View {
+        HStack(spacing: 20) {
+            timerColumn.frame(width: 140)
+            todoColumn
+        }
+        .padding(.top, 10)
+    }
+
+    // MARK: Timer
+
+    private var timerColumn: some View {
+        VStack(spacing: 10) {
+            // Only ticks while the timer runs.
+            TimelineView(.animation(minimumInterval: 1, paused: !timer.isRunning)) { _ in
+                ZStack {
+                    Circle().stroke(.white.opacity(0.14), lineWidth: 6)
+                    Circle()
+                        .trim(from: 0, to: timer.progress())
+                        .stroke(timer.phase.tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 0) {
+                        Text(FocusTimer.text(timer.remaining()))
+                            .font(.system(size: 24, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                        Text(timer.phase.title).font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .frame(width: 104, height: 104)
+            HStack(spacing: 6) {
+                control("arrow.counterclockwise", "Reset") { timer.reset() }.disabled(timer.isUntouched)
+                control(timer.isRunning ? "pause.fill" : "play.fill", timer.isRunning ? "Pause" : "Start") { timer.toggle() }
+                control("forward.end.fill", timer.phase == .focus ? "Skip to break" : "Skip to focus") { timer.skip() }
+            }
+        }
+    }
+
+    private func control(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: 38, height: 28)
+                .background(.white.opacity(0.13), in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
+    }
+
+    // MARK: To-dos
+
+    private var todoColumn: some View {
+        VStack(spacing: 6) {
+            TextField("Add a task", text: Binding(get: { todos.draft }, set: { todos.draft = $0 }))
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .onSubmit { todos.addDraft() }
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .background(.white.opacity(0.13), in: .capsule)
+            if todos.items.isEmpty {
+                Text("Nothing to do")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(todos.items) { TodoRow(todo: $0, todos: todos) }
+                    }
+                }
+                .scrollIndicators(.never)
+                HStack {
+                    Text("\(todos.openCount) left").foregroundStyle(.secondary)
+                    Spacer()
+                    if todos.openCount < todos.items.count {
+                        Button("Clear done") { todos.removeDone() }.buttonStyle(.plain)
+                    }
+                }
+                .font(.system(size: 11, weight: .medium))
+                .padding(.horizontal, 12)
+            }
+        }
+    }
+}
+
+private struct TodoRow: View {
+    let todo: Todo
+    let todos: TodoStore
+    // Spelled out because the @State macro plugin only ships with full Xcode, not the Command Line Tools.
+    private let isHovered = State(initialValue: false)
+
+    init(todo: Todo, todos: TodoStore) {
+        self.todo = todo
+        self.todos = todos
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button { todos.toggle(todo.id) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: todo.isDone ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(todo.isDone ? .green : .secondary)
+                    Text(todo.title)
+                        .strikethrough(todo.isDone)
+                        .foregroundStyle(todo.isDone ? .secondary : .primary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(todo.isDone ? "Done" : "Not done")
+            if isHovered.wrappedValue {
+                Button { todos.remove(todo.id) } label: {
+                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Delete \(todo.title)")
+            }
+        }
+        .font(.system(size: 13))
+        .padding(.horizontal, 12)
+        .frame(height: 26)
+        .background(.white.opacity(isHovered.wrappedValue ? 0.08 : 0), in: .rect(cornerRadius: 8))
+        .onHover { isHovered.wrappedValue = $0 }
+        .help(todo.title)
+    }
+}
+
+extension FocusTimer.Phase {
+    var tint: Color { self == .focus ? .orange : .green }
+}
+
+/// Shown on both sides of the closed notch while the timer runs.
+struct FocusLiveView: View {
+    static let sideWidth: CGFloat = 54
+
+    let timer: FocusTimer
+    let notchWidth: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Image(systemName: timer.phase.symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: Self.sideWidth)
+            Color.clear.frame(width: notchWidth)
+            TimelineView(.animation(minimumInterval: 1, paused: !timer.isRunning)) { _ in
+                Text(FocusTimer.text(timer.remaining()))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+            }
+            .frame(width: Self.sideWidth)
+        }
+        .foregroundStyle(timer.phase.tint)
+    }
+}

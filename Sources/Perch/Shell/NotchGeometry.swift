@@ -33,9 +33,9 @@ struct NotchGeometry {
         ))
     }
 
-    /// Whether the point is over a panel of the given size, or over the notch itself if nil.
-    func contains(_ point: CGPoint, panelSize: CGSize? = nil) -> Bool {
-        var area = topCentered(panelSize ?? notchSize)
+    /// Whether the point is over an area of this size hanging from the top centre of the screen.
+    func contains(_ point: CGPoint, size: CGSize) -> Bool {
+        var area = topCentered(size)
         // At the very top of the screen the pointer sits on maxY, which CGRect.contains excludes.
         area.size.height += 2
         return area.contains(point)
