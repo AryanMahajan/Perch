@@ -30,7 +30,7 @@ private struct HomeView: View {
         .frame(maxHeight: .infinity)
         .padding(.top, 8)
         .animation(.smooth(duration: 0.3), value: player.track)
-        .task { await player.refresh() }
+        .task { await player.follow() }
     }
 
     private var clock: some View {

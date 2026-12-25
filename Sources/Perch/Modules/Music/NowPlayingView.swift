@@ -28,13 +28,13 @@ struct NowPlayingView: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            Button { player.openPlayer() } label: { ArtworkView(image: player.artwork, size: 104, radius: 14) }
+            Button { player.openPlayer() } label: { ArtworkView(image: player.artwork ?? player.appIcon, size: 104, radius: 14) }
                 .buttonStyle(.pressable)
-                .help("Open \(player.source?.name ?? "player")")
+                .help("Open \(player.appName ?? "app")")
             VStack(alignment: .leading, spacing: 5) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(track.title).font(.system(size: 15, weight: .semibold))
-                    Text(track.artist).font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text([track.artist, player.appName ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
                 .contentTransition(.opacity)
@@ -78,7 +78,7 @@ struct NowPlayingView: View {
                 HStack {
                     Text(FocusTimer.text(position.rounded(.down)))
                     Spacer()
-                    Text(FocusTimer.text(track.duration))
+                    Text(track.duration > 0 ? FocusTimer.text(track.duration) : "")
                 }
                 .font(.system(size: 10))
                 .monospacedDigit()
