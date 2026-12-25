@@ -67,6 +67,8 @@ final class NotchController {
     /// The panel was opened by a file dragged from another app.
     private var isIncomingDrag = false
     private var isMenuOpen = false
+    private var swipeMonitor: Any?
+    private let swipes = SwipeTracker()
     private var openTask: Task<Void, Never>?
     private var trackingTask: Task<Void, Never>?
     /// Development aid: PERCH_PIN=1 keeps the panel open.
@@ -93,6 +95,11 @@ final class NotchController {
             let type = event.type
             MainActor.assumeIsolated { self?.handleMouse(type) }
         }
+        swipeMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            nonisolated(unsafe) let event = event
+            let isSwipe = MainActor.assumeIsolated { self?.handleScroll(event) ?? false }
+            return isSwipe ? nil : event
+        }
         // An open context menu can extend past the panel, which must not close underneath it.
         for (name, isOpen) in [(NSMenu.didBeginTrackingNotification, true), (NSMenu.didEndTrackingNotification, false)] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -114,6 +121,13 @@ final class NotchController {
         case .leftMouseDragged: fileDragged()
         default: pointerMoved()
         }
+    }
+
+    /// Swiping sideways on Home switches between players.
+    private func handleScroll(_ event: NSEvent) -> Bool {
+        guard event.window === panel, state.isExpanded, state.selected.id == PerchModule.homeID,
+              state.model.music.players.count > 1 else { return false }
+        return swipes.handle(event, player: state.model.music)
     }
 
     /// Opens the tray when a file is dragged up to the notch.

@@ -9,7 +9,7 @@
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>27.0</string>
-    <key>NSAppleEventsUsageDescription</key><string>Perch switches between light and dark mode, and controls Spotify or Apple Music.</string>
+    <key>NSAppleEventsUsageDescription</key><string>Perch switches between light and dark mode, and can control Spotify or Apple Music.</string>
     <key>NSCalendarsFullAccessUsageDescription</key><string>Perch shows your upcoming events in the notch. It never changes them.</string>
     <key>LSUIElement</key><true/>
 </dict>
