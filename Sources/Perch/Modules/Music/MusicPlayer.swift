@@ -39,13 +39,12 @@ final class MusicPlayer {
     private(set) var isPlaying = false
     private(set) var artwork: NSImage?
     private(set) var needsPermission = false
-    /// Briefly true after the song changes, while the closed notch shows its name.
-    private(set) var isAnnouncing = false
+    /// Where the progress bar is being dragged to.
+    private(set) var scrubPosition: TimeInterval?
 
     private var position: TimeInterval = 0
     private var positionDate = Date.now
     @ObservationIgnored private var artworkURL: URL?
-    @ObservationIgnored private var announcement: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard, observesPlayers: Bool = true) {
@@ -69,13 +68,35 @@ final class MusicPlayer {
     }
 
     func currentPosition(at date: Date = .now) -> TimeInterval {
+        if let scrubPosition { return scrubPosition }
         let elapsed = isPlaying ? date.timeIntervalSince(positionDate) : 0
         return min(max(position + elapsed, 0), track?.duration ?? 0)
     }
 
     // MARK: Controls
 
-    func playPause() { send("playpause") }
+    /// Shows the change straight away. Spotify's own update follows and corrects it if needed.
+    func playPause() {
+        position = currentPosition()
+        positionDate = .now
+        isPlaying.toggle()
+        send("playpause")
+    }
+
+    /// Moves the bar while dragging, without touching the song yet.
+    func scrub(to fraction: Double) {
+        guard let track, track.duration > 0 else { return }
+        scrubPosition = min(max(fraction, 0), 1) * track.duration
+    }
+
+    func finishScrubbing() {
+        guard let target = scrubPosition else { return }
+        scrubPosition = nil
+        position = target
+        positionDate = .now
+        send("set player position to \(Int(target))")
+    }
+
     func next() { send("next track") }
     func previous() { send("previous track") }
 
@@ -88,11 +109,14 @@ final class MusicPlayer {
     private func send(_ command: String) {
         guard let source, source.isRunning else { return }
         Task {
-            note(await AppleScriptRunner.run("tell application \"\(source.name)\" to \(command)"), from: source)
+            let result = await AppleScriptRunner.run("tell application \"\(source.name)\" to \(command)")
+            note(result, from: source)
+            // What's on screen assumed this would work, so go back to what's really playing.
+            if case .failure(.failed) = result { await refresh() }
         }
     }
 
-    /// Asks the player what's on. May show macOS's permission prompt, so only call it when the user opens the tab,
+    /// Asks the player what's on. May show macOS's permission prompt, so only call it when the user opens Home,
     /// or once they've already allowed it.
     func refresh() async {
         guard let source = (source?.isRunning == true ? source : nil) ?? Source.allCases.first(where: \.isRunning) else {
@@ -134,7 +158,6 @@ final class MusicPlayer {
         if isPlaying, let current = self.source, current != source, !update.isPlaying { return }
         let isNewTrack = update.track != nil && (update.track?.title != track?.title || update.track?.artist != track?.artist)
         apply(update, from: source)
-        if isNewTrack, isPlaying { announce() }
         // Notifications don't include artwork.
         if isNewTrack || update.position == nil, defaults.bool(forKey: "canControl.\(source.name)") {
             Task { await refresh() }
@@ -168,15 +191,7 @@ final class MusicPlayer {
         isPlaying = false
         artwork = nil
         artworkURL = nil
-    }
-
-    private func announce() {
-        announcement?.cancel()
-        isAnnouncing = true
-        announcement = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(4))
-            if !Task.isCancelled { self?.isAnnouncing = false }
-        }
+        scrubPosition = nil
     }
 
     private func loadArtwork(_ url: URL) {

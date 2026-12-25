@@ -24,7 +24,6 @@ final class AppModel {
 
     /// In tab order. The first half goes left of the notch, the rest right.
     var modules: [PerchModule] {
-        [.home, .system, .tray(tray), .focus(timer, todos: todos), 
-         .music(music), .clipboard(clipboard), .calendar(calendar)]
+        [.home(music), .system, .tray(tray), .focus(timer, todos: todos), .clipboard(clipboard), .calendar(calendar)]
     }
 }
