@@ -61,7 +61,7 @@ private struct SystemView: View {
                          isOn: controls.isKeepingAwake) { controls.toggleKeepAwake() }
             ActionButton(title: "Dark", symbol: controls.isDarkMode ? "moon.fill" : "moon",
                          isOn: controls.isDarkMode) { Task { await controls.toggleDarkMode() } }
-            ActionButton(title: "Mute", symbol: controls.isMuted == true ? "speaker.slash.fill" : "speaker.wave.2",
+            ActionButton(title: "Mute", symbol: controls.isMuted == true ? "speaker.slash.fill" : "speaker.slash",
                          isOn: controls.isMuted == true) { controls.toggleMute() }
                 .disabled(controls.isMuted == nil)
             ActionButton(title: "Lock", symbol: "lock", isOn: false) { controls.lockScreen() }

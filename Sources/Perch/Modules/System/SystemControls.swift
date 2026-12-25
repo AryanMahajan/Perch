@@ -16,6 +16,9 @@ final class SystemControls {
 
     @ObservationIgnored private var awakeAssertion = IOPMAssertionID(0)
 
+    // Read once up front so nothing looks unavailable for a moment when the tab first opens.
+    init() { refresh() }
+
     func refresh() {
         isDarkMode = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?["AppleInterfaceStyle"] as? String == "Dark"
         isMuted = AudioOutput.isMuted
