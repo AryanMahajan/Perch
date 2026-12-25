@@ -73,6 +73,8 @@ private struct SystemView: View {
                 Text(value.map { "\(Int(($0 * 100).rounded()))" } ?? "–")
                     .font(.system(size: 16, weight: .semibold, design: .rounded))
                     .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.smooth(duration: 0.4), value: value)
             }
             .frame(width: 52, height: 52)
             VStack(spacing: 1) {
@@ -122,7 +124,6 @@ private struct ActionButton: View {
     let action: () -> Void
     // Spelled out because the @State macro plugin only ships with full Xcode, not the Command Line Tools.
     private let isHovered = State(initialValue: false)
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
@@ -134,8 +135,9 @@ private struct ActionButton: View {
                 .background(.white.opacity(isOn ? 0.92 : isHovered.wrappedValue ? 0.22 : 0.13), in: .capsule)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.4)
+        .buttonStyle(.pressable)
+        .animation(.easeOut(duration: 0.15), value: isHovered.wrappedValue)
+        .animation(.smooth(duration: 0.2), value: isOn)
         .onHover { isHovered.wrappedValue = $0 }
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }

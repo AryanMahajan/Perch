@@ -26,6 +26,7 @@ struct TrayView: View {
         }
         .padding(.top, 10)
         .animation(.easeOut(duration: 0.12), value: store.dropZone)
+        .animation(.smooth(duration: 0.25), value: store.items)
         .onAppear { store.refresh() }
     }
 
@@ -40,7 +41,10 @@ struct TrayView: View {
             VStack(spacing: 0) {
                 ScrollView(.horizontal) {
                     HStack(spacing: 4) {
-                        ForEach(store.items) { TrayItemView(item: $0, store: store) }
+                        ForEach(store.items) {
+                            TrayItemView(item: $0, store: store)
+                                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                        }
                     }
                     .padding(.horizontal, 8)
                 }
@@ -50,7 +54,7 @@ struct TrayView: View {
                     Text("\(store.items.count) \(store.items.count == 1 ? "item" : "items")").foregroundStyle(.secondary)
                     Spacer()
                     Button("Clear") { store.removeAll() }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                         .help("Empties the tray. Your files stay where they are.")
                 }
                 .font(.system(size: 11, weight: .medium))
@@ -71,7 +75,7 @@ struct TrayView: View {
             .background(zoneBackground(isTargeted: store.dropZone == .airDrop))
             .contentShape(.rect(cornerRadius: 16))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .help("Drop files here to AirDrop them, or click to send everything in the tray")
     }
 
@@ -115,11 +119,12 @@ private struct TrayItemView: View {
                         .symbolRenderingMode(.palette)
                         .foregroundStyle(.black, .white)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .padding(2)
                 .accessibilityLabel("Remove \(item.url.lastPathComponent)")
             }
         }
+        .animation(.easeOut(duration: 0.15), value: isHovered.wrappedValue)
         .onHover { isHovered.wrappedValue = $0 }
         .help(item.isMissing ? "\(item.url.lastPathComponent) can't be found" : item.url.path)
     }

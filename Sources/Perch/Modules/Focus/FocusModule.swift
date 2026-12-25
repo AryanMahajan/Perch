@@ -13,8 +13,8 @@ private struct FocusView: View {
     let todos: TodoStore
 
     var body: some View {
-        HStack(spacing: 20) {
-            timerColumn.frame(width: 140)
+        HStack(spacing: 16) {
+            timerColumn.frame(width: 168)
             todoColumn
         }
         .padding(.top, 10)
@@ -24,40 +24,76 @@ private struct FocusView: View {
 
     private var timerColumn: some View {
         VStack(spacing: 10) {
-            // Only ticks while the timer runs.
-            TimelineView(.animation(minimumInterval: 1, paused: !timer.isRunning)) { _ in
-                ZStack {
-                    Circle().stroke(.white.opacity(0.14), lineWidth: 6)
-                    Circle()
-                        .trim(from: 0, to: timer.progress())
-                        .stroke(timer.phase.tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    VStack(spacing: 0) {
-                        Text(FocusTimer.text(timer.remaining()))
-                            .font(.system(size: 24, weight: .semibold, design: .rounded))
-                            .monospacedDigit()
-                        Text(timer.phase.title).font(.system(size: 11)).foregroundStyle(.secondary)
-                    }
-                }
+            HStack(spacing: 6) {
+                lengthButton("minus", "Shorter", longer: false)
+                dial
+                lengthButton("plus", "Longer", longer: true)
             }
-            .frame(width: 104, height: 104)
             HStack(spacing: 6) {
                 control("arrow.counterclockwise", "Reset") { timer.reset() }.disabled(timer.isUntouched)
                 control(timer.isRunning ? "pause.fill" : "play.fill", timer.isRunning ? "Pause" : "Start") { timer.toggle() }
                 control("forward.end.fill", timer.phase == .focus ? "Skip to break" : "Skip to focus") { timer.skip() }
             }
         }
+        .animation(.smooth(duration: 0.3), value: timer.phase)
+        .animation(.smooth(duration: 0.25), value: timer.canAdjustLength)
+    }
+
+    private var dial: some View {
+        // Only ticks while the timer runs.
+        TimelineView(.animation(minimumInterval: 1, paused: !timer.isRunning)) { _ in
+            let remaining = timer.remaining()
+            let seconds = Int(remaining.rounded(.up))
+            ZStack {
+                Circle().stroke(.white.opacity(0.14), lineWidth: 6)
+                Circle()
+                    .trim(from: 0, to: timer.progress())
+                    .stroke(timer.phase.tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(timer.isRunning ? .linear(duration: 1) : .smooth(duration: 0.35), value: seconds)
+                VStack(spacing: 0) {
+                    Text(FocusTimer.text(remaining))
+                        .font(.system(size: 23, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(seconds)))
+                        .animation(.smooth(duration: 0.3), value: seconds)
+                    Text(timer.phase.title)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.opacity)
+                }
+            }
+        }
+        .frame(width: 104, height: 104)
+    }
+
+    /// Fades out once a phase has started, since its length can't change halfway through.
+    private func lengthButton(_ symbol: String, _ title: String, longer: Bool) -> some View {
+        Button { timer.adjustLength(longer: longer) } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .bold))
+                .frame(width: 26, height: 26)
+                .background(.white.opacity(0.13), in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.pressable)
+        .buttonRepeatBehavior(.enabled)
+        .disabled(!timer.canAdjustLength(longer: longer))
+        .opacity(timer.canAdjustLength ? 1 : 0)
+        .help("\(title) \(timer.phase.title.lowercased())")
+        .accessibilityLabel("\(title) \(timer.phase.title.lowercased())")
     }
 
     private func control(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
                 .frame(width: 38, height: 28)
                 .background(.white.opacity(0.13), in: .capsule)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .help(title)
         .accessibilityLabel(title)
     }
@@ -81,7 +117,10 @@ private struct FocusView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        ForEach(todos.items) { TodoRow(todo: $0, todos: todos) }
+                        ForEach(todos.items) {
+                            TodoRow(todo: $0, todos: todos)
+                                .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                        }
                     }
                 }
                 .scrollIndicators(.never)
@@ -89,13 +128,14 @@ private struct FocusView: View {
                     Text("\(todos.openCount) left").foregroundStyle(.secondary)
                     Spacer()
                     if todos.openCount < todos.items.count {
-                        Button("Clear done") { todos.removeDone() }.buttonStyle(.plain)
+                        Button("Clear done") { todos.removeDone() }.buttonStyle(.pressable)
                     }
                 }
                 .font(.system(size: 11, weight: .medium))
                 .padding(.horizontal, 12)
             }
         }
+        .animation(.smooth(duration: 0.25), value: todos.items)
     }
 }
 
@@ -115,6 +155,7 @@ private struct TodoRow: View {
             Button { todos.toggle(todo.id) } label: {
                 HStack(spacing: 8) {
                     Image(systemName: todo.isDone ? "checkmark.circle.fill" : "circle")
+                        .contentTransition(.symbolEffect(.replace))
                         .foregroundStyle(todo.isDone ? .green : .secondary)
                     Text(todo.title)
                         .strikethrough(todo.isDone)
@@ -124,13 +165,13 @@ private struct TodoRow: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .accessibilityValue(todo.isDone ? "Done" : "Not done")
             if isHovered.wrappedValue {
                 Button { todos.remove(todo.id) } label: {
                     Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
                 .accessibilityLabel("Delete \(todo.title)")
             }
         }
@@ -138,6 +179,7 @@ private struct TodoRow: View {
         .padding(.horizontal, 12)
         .frame(height: 26)
         .background(.white.opacity(isHovered.wrappedValue ? 0.08 : 0), in: .rect(cornerRadius: 8))
+        .animation(.easeOut(duration: 0.15), value: isHovered.wrappedValue)
         .onHover { isHovered.wrappedValue = $0 }
         .help(todo.title)
     }

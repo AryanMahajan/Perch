@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let tray = TrayStore()
-        let timer = FocusTimer()
+        let timer = FocusTimer(defaults: .standard)
         let todos = TodoStore()
         notch = NotchController(
             modules: [.home, .system, .tray(tray), .focus(timer, todos: todos)],

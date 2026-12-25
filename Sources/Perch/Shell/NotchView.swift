@@ -58,12 +58,15 @@ struct NotchView: View {
     private var panelContent: some View {
         VStack(spacing: 0) {
             header
-            state.selected.content()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 24)
-                .padding(.bottom, 16)
-                .id(state.selected.id)
-                .transition(.opacity)
+            // Overlaps the old and new tab while they cross-fade. A stack would push one below the other.
+            ZStack {
+                state.selected.content()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 16)
+                    .id(state.selected.id)
+                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
+            }
         }
         .frame(width: state.selected.size.width, height: state.selected.size.height)
     }
@@ -71,8 +74,15 @@ struct NotchView: View {
     /// Tabs sit against the notch, so they don't move when the panel changes size.
     private var header: some View {
         HStack(spacing: 0) {
-            HStack(spacing: 2) {
+            HStack(spacing: Self.tabSpacing) {
                 ForEach(state.modules) { tabButton($0) }
+            }
+            .background(alignment: .leading) {
+                // One highlight that slides between tabs.
+                Capsule()
+                    .fill(.white.opacity(0.18))
+                    .frame(width: Self.tabSize.width, height: Self.tabSize.height)
+                    .offset(x: CGFloat(selectedIndex) * (Self.tabSize.width + Self.tabSpacing))
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.trailing, 8)
@@ -82,6 +92,10 @@ struct NotchView: View {
         .frame(height: state.notchSize.height)
     }
 
+    private static let tabSize = CGSize(width: 34, height: 22)
+    private static let tabSpacing: CGFloat = 2
+    private var selectedIndex: Int { state.modules.firstIndex { $0.id == state.selected.id } ?? 0 }
+
     private func tabButton(_ module: PerchModule) -> some View {
         let isSelected = module.id == state.selected.id
         return Button {
@@ -90,11 +104,10 @@ struct NotchView: View {
             Image(systemName: module.symbol)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white.opacity(isSelected ? 1 : 0.55))
-                .frame(width: 34, height: 22)
-                .background(.white.opacity(isSelected ? 0.18 : 0), in: .capsule)
+                .frame(width: Self.tabSize.width, height: Self.tabSize.height)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .help(module.title)
         .accessibilityLabel(module.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
