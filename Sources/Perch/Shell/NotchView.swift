@@ -7,6 +7,9 @@ struct NotchView: View {
     private var expanded: Bool { state.isExpanded }
     private var topRadius: CGFloat { expanded ? 14 : 6 }
     private var size: CGSize { expanded ? state.selected.size : state.closedSize }
+    /// The concave corners extend outside the body on each side.
+    private var outerSize: CGSize { CGSize(width: size.width + topRadius * 2, height: size.height) }
+    private var shape: NotchShape { NotchShape(topRadius: topRadius, bottomRadius: expanded ? 28 : 10) }
     private var visible: Bool { expanded || state.live != .none }
 
     private var animation: Animation {
@@ -21,17 +24,9 @@ struct NotchView: View {
                 .animation(visible ? .linear(duration: 0.05) : .linear(duration: 0.08).delay(0.16)) {
                     $0.opacity(visible ? 1 : 0)
                 }
-            if expanded {
-                panelContent
-                    .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
-            } else {
-                liveContent
-                    .frame(height: state.notchSize.height)
-                    .transition(.opacity)
-            }
+            foreground
         }
-        // The concave corners extend outside the body on each side.
-        .frame(width: size.width + topRadius * 2, height: size.height, alignment: .top)
+        .frame(width: outerSize.width, height: outerSize.height, alignment: .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(animation, value: expanded)
         .animation(animation, value: state.selected.id)
@@ -39,10 +34,29 @@ struct NotchView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    /// Clipped to the same moving shape as the background, so nothing is left outside it while closing.
+    private var foreground: some View {
+        ZStack(alignment: .top) {
+            if expanded {
+                panelContent
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .scale(scale: 0.92, anchor: .top)),
+                        // Gone before the panel reaches the notch.
+                        removal: .opacity.animation(.easeOut(duration: 0.1))
+                    ))
+            } else {
+                liveContent
+                    .frame(height: state.notchSize.height)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: outerSize.width, height: outerSize.height, alignment: .top)
+        .clipShape(shape)
+    }
+
     /// Glass panel. Black behind the header, to merge with the camera housing, then clearing towards
     /// the bottom. Some black stays throughout so white text is readable over bright windows.
     private var background: some View {
-        let shape = NotchShape(topRadius: topRadius, bottomRadius: expanded ? 28 : 10)
         let headerEnd = min(state.notchSize.height / state.selected.size.height, 0.3)
         return ZStack {
             // Kept as its own layer: content passed to glassEffect is drawn as part of the glass.
