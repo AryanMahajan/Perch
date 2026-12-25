@@ -1,0 +1,61 @@
+# Builds Perch on every push and pull request, and keeps the DMG as a download on the run's page.
+# Pushing a version tag, such as v0.2.0, also publishes a release with the DMG attached.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    # The image with macOS 27, which Perch needs.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the app's version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but Info.plist says $version"
+            exit 1
+          fi
+
+      - name: Build the DMG
+        run: ./scripts/make-dmg.sh
+
+      - name: Check the app's signature
+        run: codesign --verify --deep --strict build/Perch.app
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Perch-dmg
+          path: build/*.dmg
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: dmg
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name Perch-dmg --dir dmg
+          gh release create "$GITHUB_REF_NAME" dmg/*.dmg --verify-tag --title "Perch $GITHUB_REF_NAME" --generate-notes
