@@ -40,9 +40,19 @@ final class MusicPlayer {
             self.track = track
             self.isPlaying = isPlaying
             self.position = position
-            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
-            name = url.map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? "Unknown app"
-            icon = url.map { NSWorkspace.shared.icon(forFile: $0.path) }
+            (name, icon) = Self.app(id)
+        }
+
+        private static var knownApps: [String: (String, NSImage?)] = [:]
+
+        /// Looked up once per app: updates arrive often, sometimes while the panel is moving.
+        private static func app(_ id: String) -> (String, NSImage?) {
+            if let known = knownApps[id] { return known }
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return ("Unknown app", nil) }
+            let found = (FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: ""),
+                         Optional(NSWorkspace.shared.icon(forFile: url.path)))
+            knownApps[id] = found
+            return found
         }
     }
 

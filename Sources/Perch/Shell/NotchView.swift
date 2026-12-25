@@ -14,14 +14,14 @@ struct NotchView: View {
 
     private var animation: Animation {
         if reduceMotion { return .easeOut(duration: 0.15) }
-        return expanded ? .spring(duration: 0.28, bounce: 0.18) : .spring(duration: 0.22, bounce: 0)
+        return expanded ? .spring(duration: 0.36, bounce: 0.1) : .smooth(duration: 0.3)
     }
 
     var body: some View {
         ZStack(alignment: .top) {
             background
                 // Invisible while closed. On closing, it fades only once it has shrunk back to the notch.
-                .animation(visible ? .linear(duration: 0.05) : .linear(duration: 0.08).delay(0.16)) {
+                .animation(visible ? .linear(duration: 0.05) : .easeOut(duration: 0.12).delay(reduceMotion ? 0.05 : 0.24)) {
                     $0.opacity(visible ? 1 : 0)
                 }
             foreground
@@ -40,9 +40,12 @@ struct NotchView: View {
             if expanded {
                 panelContent
                     .transition(.asymmetric(
-                        insertion: .opacity.combined(with: .scale(scale: 0.92, anchor: .top)),
+                        // Fades in just behind the panel, so it seems to come out of the notch.
+                        insertion: .opacity.animation(.easeOut(duration: 0.22).delay(0.04))
+                            .combined(with: .scale(scale: 0.94, anchor: .top)),
                         // Gone before the panel reaches the notch.
-                        removal: .opacity.animation(.easeOut(duration: 0.1))
+                        removal: .opacity.animation(.easeOut(duration: 0.16))
+                            .combined(with: .scale(scale: 0.94, anchor: .top))
                     ))
             } else {
                 liveContent
@@ -144,11 +147,10 @@ struct NotchView: View {
         } label: {
             Image(systemName: module.symbol)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white.opacity(isSelected ? 1 : 0.55))
                 .frame(width: Self.tabSize.width, height: Self.tabSize.height)
                 .contentShape(.capsule)
         }
-        .buttonStyle(.pressable)
+        .buttonStyle(PressableButtonStyle(isQuiet: !isSelected))
         .help(module.title)
         .accessibilityLabel(module.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
