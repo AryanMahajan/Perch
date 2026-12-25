@@ -23,6 +23,8 @@ final class TrayStore {
     private(set) var items: [TrayItem] = []
     /// Where a file being dragged over the panel would land.
     var dropZone: DropZone?
+    /// A tray file is being dragged to another app. The panel must stay as it is until the drag ends.
+    @ObservationIgnored var isDraggingOut = false
 
     @ObservationIgnored private let saveURL: URL
 

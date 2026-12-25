@@ -35,6 +35,7 @@ final class NotchController {
     private static let pollInterval = Duration.milliseconds(16)
 
     private let state: NotchState
+    private let tray: TrayStore
     private let panel: NotchPanel
     private var geometry: NotchGeometry
     private var mouseMonitor: Any?
@@ -52,6 +53,7 @@ final class NotchController {
     init?(modules: [PerchModule], tray: TrayStore) {
         guard let screen = NotchGeometry.preferredScreen(), let state = NotchState(modules: modules) else { return nil }
         self.state = state
+        self.tray = tray
         dragCountAtMouseDown = dragPasteboard.changeCount
         geometry = NotchGeometry(screen: screen, maxPanelSize: state.maxPanelSize)
         state.notchSize = geometry.notchSize
@@ -132,6 +134,12 @@ final class NotchController {
         var leftAt: ContinuousClock.Instant?
 
         while !Task.isCancelled {
+            // Ignoring the mouse in the middle of our own drag could cut it off.
+            if tray.isDraggingOut {
+                leftAt = nil
+                try? await Task.sleep(for: Self.pollInterval)
+                continue
+            }
             let inside = geometry.contains(NSEvent.mouseLocation, panelSize: state.selected.size)
             if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
 

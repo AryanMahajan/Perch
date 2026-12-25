@@ -1,5 +1,8 @@
 import AppKit
+import OSLog
 import SwiftUI
+
+private let logger = Logger(subsystem: "local.perch.app", category: "tray")
 
 /// Transparent layer over a tray item: drag it out, double-click to open, right-click for more.
 struct FileDragView: NSViewRepresentable {
@@ -44,12 +47,20 @@ final class FileDragNSView: NSView, NSDraggingSource {
         beginDraggingSession(with: [dragItem], event: start, source: self)
     }
 
-    /// Same choices as dragging from a Finder window, where the destination decides between move and copy.
+    /// Copy only, so the original always stays where it is.
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
-        context == .outsideApplication ? [.copy, .move, .link, .generic] : []
+        context == .outsideApplication ? .copy : []
+    }
+
+    func draggingSession(_ session: NSDraggingSession, willBeginAt screenPoint: NSPoint) {
+        store.isDraggingOut = true
+        logger.notice("Drag out began")
     }
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        store.isDraggingOut = false
+        // 0 means nothing accepted the drop, 1 copy, 2 link, 4 generic, 16 move.
+        logger.notice("Drag out ended, operation \(operation.rawValue, privacy: .public)")
         store.refresh()
     }
 
