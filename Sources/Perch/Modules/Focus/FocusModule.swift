@@ -14,7 +14,7 @@ private struct FocusView: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            timerColumn.frame(width: 168)
+            timerColumn.frame(width: 172)
             todoColumn
         }
         .padding(.top, 10)
@@ -25,9 +25,9 @@ private struct FocusView: View {
     private var timerColumn: some View {
         VStack(spacing: 10) {
             HStack(spacing: 6) {
-                lengthButton("minus", "Shorter", longer: false)
+                VStack(spacing: 6) { lengthButton(-5); lengthButton(-1) }
                 dial
-                lengthButton("plus", "Longer", longer: true)
+                VStack(spacing: 6) { lengthButton(5); lengthButton(1) }
             }
             HStack(spacing: 6) {
                 control("arrow.counterclockwise", "Reset") { timer.reset() }.disabled(timer.isUntouched)
@@ -68,20 +68,22 @@ private struct FocusView: View {
     }
 
     /// Fades out once a phase has started, since its length can't change halfway through.
-    private func lengthButton(_ symbol: String, _ title: String, longer: Bool) -> some View {
-        Button { timer.adjustLength(longer: longer) } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .bold))
-                .frame(width: 26, height: 26)
-                .background(.white.opacity(0.13), in: .circle)
-                .contentShape(.circle)
+    private func lengthButton(_ change: Int) -> some View {
+        let count = abs(change)
+        let title = "\(count) \(count == 1 ? "minute" : "minutes") \(change > 0 ? "longer" : "shorter")"
+        return Button { timer.adjustLength(by: change) } label: {
+            Text(change > 0 ? "+\(count)" : "−\(count)")
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .frame(width: 28, height: 24)
+                .background(.white.opacity(0.13), in: .capsule)
+                .contentShape(.capsule)
         }
         .buttonStyle(.pressable)
         .buttonRepeatBehavior(.enabled)
-        .disabled(!timer.canAdjustLength(longer: longer))
+        .disabled(!timer.canAdjustLength(by: change))
         .opacity(timer.canAdjustLength ? 1 : 0)
-        .help("\(title) \(timer.phase.title.lowercased())")
-        .accessibilityLabel("\(title) \(timer.phase.title.lowercased())")
+        .help(title)
+        .accessibilityLabel(title)
     }
 
     private func control(_ symbol: String, _ title: String, action: @escaping () -> Void) -> some View {

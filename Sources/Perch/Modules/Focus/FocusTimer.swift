@@ -51,12 +51,12 @@ final class FocusTimer {
     /// The length can only change before a phase starts, not halfway through it.
     var canAdjustLength: Bool { !isRunning && pausedRemaining == length(of: phase) }
 
-    func canAdjustLength(longer: Bool) -> Bool { canAdjustLength && adjustedMinutes(longer: longer) != minutes }
+    func canAdjustLength(by change: Int) -> Bool { canAdjustLength && adjustedMinutes(by: change) != minutes }
 
-    /// Changes the current phase's length in steps of 5 minutes, or 1 minute below 5.
-    func adjustLength(longer: Bool) {
-        guard canAdjustLength(longer: longer) else { return }
-        let new = adjustedMinutes(longer: longer)
+    /// Changes the current phase's length by a number of minutes.
+    func adjustLength(by change: Int) {
+        guard canAdjustLength(by: change) else { return }
+        let new = adjustedMinutes(by: change)
         if phase == .focus { focusLength = TimeInterval(new * 60) } else { restLength = TimeInterval(new * 60) }
         pausedRemaining = TimeInterval(new * 60)
         defaults?.set(new, forKey: phase.defaultsKey)
@@ -64,9 +64,8 @@ final class FocusTimer {
 
     private var minutes: Int { Int(length(of: phase) / 60) }
 
-    private func adjustedMinutes(longer: Bool) -> Int {
-        let new = longer ? (minutes < 5 ? minutes + 1 : minutes + 5) : (minutes <= 5 ? minutes - 1 : minutes - 5)
-        return min(max(new, Self.minuteRange.lowerBound), Self.minuteRange.upperBound)
+    private func adjustedMinutes(by change: Int) -> Int {
+        min(max(minutes + change, Self.minuteRange.lowerBound), Self.minuteRange.upperBound)
     }
 
     func remaining(at date: Date = .now) -> TimeInterval {
