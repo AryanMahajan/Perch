@@ -10,7 +10,7 @@ extension PerchModule {
     }
 }
 
-/// The clock, joined by the music controls while a player has a song loaded.
+/// The clock and battery, joined by the music controls while a player has a song loaded.
 private struct HomeView: View {
     let player: MusicPlayer
 
@@ -18,6 +18,7 @@ private struct HomeView: View {
         HStack(spacing: 22) {
             VStack(spacing: 6) {
                 clock
+                BatteryLabel()
                 if player.players.count > 1 { PlayerSwitcher(player: player).transition(.opacity) }
                 if player.needsPermission {
                     Text("For music, allow Perch in System Settings → Privacy & Security → Automation")

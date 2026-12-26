@@ -86,7 +86,7 @@ final class SystemStats {
     }
 
     /// Nil on Macs without a battery.
-    private static func readBattery() -> Battery? {
+    static func readBattery() -> Battery? {
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let sources = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
         for source in sources {
