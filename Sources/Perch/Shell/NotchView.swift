@@ -4,6 +4,8 @@ struct NotchView: View {
     let state: NotchState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static let closeDuration = 0.34
+
     private var expanded: Bool { state.isExpanded }
     private var topRadius: CGFloat { expanded ? 14 : 6 }
     private var size: CGSize { expanded ? state.selected.size : state.closedSize }
@@ -14,14 +16,15 @@ struct NotchView: View {
 
     private var animation: Animation {
         if reduceMotion { return .easeOut(duration: 0.15) }
-        return expanded ? .spring(duration: 0.36, bounce: 0.1) : .smooth(duration: 0.3)
+        // Closing uses a curve, not a spring: a spring does most of the shrinking at once, then creeps to a stop.
+        return expanded ? .spring(duration: 0.36, bounce: 0.1) : .timingCurve(0.4, 0, 0.25, 1, duration: Self.closeDuration)
     }
 
     var body: some View {
         ZStack(alignment: .top) {
             background
                 // Invisible while closed. On closing, it fades only once it has shrunk back to the notch.
-                .animation(visible ? .linear(duration: 0.05) : .easeOut(duration: 0.12).delay(reduceMotion ? 0.05 : 0.24)) {
+                .animation(visible ? .linear(duration: 0.05) : .easeOut(duration: 0.1).delay(reduceMotion ? 0.05 : Self.closeDuration - 0.05)) {
                     $0.opacity(visible ? 1 : 0)
                 }
             foreground
@@ -43,9 +46,9 @@ struct NotchView: View {
                         // Fades in just behind the panel, so it seems to come out of the notch.
                         insertion: .opacity.animation(.easeOut(duration: 0.22).delay(0.04))
                             .combined(with: .scale(scale: 0.94, anchor: .top)),
-                        // Gone before the panel reaches the notch.
-                        removal: .opacity.animation(.easeOut(duration: 0.16))
-                            .combined(with: .scale(scale: 0.94, anchor: .top))
+                        // Shrinks along with the panel, and is gone before the edges cut into it.
+                        removal: .opacity.animation(.easeOut(duration: 0.15))
+                            .combined(with: .scale(scale: reduceMotion ? 1 : 0.4, anchor: .top))
                     ))
             } else {
                 liveContent
