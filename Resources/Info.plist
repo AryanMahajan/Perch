@@ -7,8 +7,8 @@
     <key>CFBundleIdentifier</key><string>local.perch.app</string>
     <key>CFBundleName</key><string>Perch</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.2.0</string>
-    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleShortVersionString</key><string>0.2.1</string>
+    <key>CFBundleVersion</key><string>3</string>
     <key>LSMinimumSystemVersion</key><string>27.0</string>
     <key>NSAppleEventsUsageDescription</key><string>Perch switches between light and dark mode, and can control Spotify or Apple Music.</string>
     <key>NSCameraUsageDescription</key><string>Perch shows you the camera picture so you can check how you look. Nothing is recorded or saved.</string>
