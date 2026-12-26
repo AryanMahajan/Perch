@@ -17,7 +17,7 @@ Perch has no account, no analytics and no network code. Everything stays on your
 - **Camera:** only after you click **Turn on camera** in the Mirror tab, and only until that tab closes. The picture is shown and never recorded or saved. The microphone is never used.
 - **Volume and brightness keys:** only if you turn on the notch display. Perch listens for the media keys and doesn't receive ordinary typing.
 - **Pointer position:** used to know when you reach the notch.
-- **System readings:** CPU, memory, disk and battery, only while the System tab is open.
+- **System readings:** CPU, memory, disk and battery, only while the System tab is open. Home also reads the battery while it's open.
 
 ## Removing Perch completely
 
