@@ -7,20 +7,23 @@ final class AppModel {
     let todos: TodoStore
     let music: MusicPlayer
     let clipboard: ClipboardStore
+    let mirror: Mirror
     let levels: LevelsController
 
     init(tray: TrayStore = TrayStore(), timer: FocusTimer = FocusTimer(defaults: .standard), todos: TodoStore = TodoStore(),
-         music: MusicPlayer = MusicPlayer(), clipboard: ClipboardStore = ClipboardStore(), levels: LevelsController = LevelsController()) {
+         music: MusicPlayer = MusicPlayer(), clipboard: ClipboardStore = ClipboardStore(), mirror: Mirror = Mirror(),
+         levels: LevelsController = LevelsController()) {
         self.tray = tray
         self.timer = timer
         self.todos = todos
         self.music = music
         self.clipboard = clipboard
+        self.mirror = mirror
         self.levels = levels
     }
 
     /// In tab order. The first half goes left of the notch, the rest right.
     var modules: [PerchModule] {
-        [.home(music), .system, .tray(tray), .focus(timer, todos: todos), .clipboard(clipboard)]
+        [.home(music), .system, .tray(tray), .focus(timer, todos: todos), .clipboard(clipboard), .mirror(mirror)]
     }
 }
