@@ -2,7 +2,7 @@
 
 <h1 align="center">Perch</h1>
 
-<p align="center">Puts the MacBook notch to use: music, files, a focus timer, your clipboard and quick controls.</p>
+<p align="center">Puts the MacBook notch to use: music, files, a focus timer, your clipboard, a mirror and quick controls.</p>
 
 Move the pointer to the notch and Perch opens. Move away and it closes. When you're not using it, it's invisible.
 
@@ -15,6 +15,7 @@ Move the pointer to the notch and Perch opens. Move away and it closes. When you
 | **Tray** | Drop files in, then drag them out to another app or AirDrop them. Right-click to convert images and PDFs. |
 | **Focus** | A focus and break timer with a to-do list. While it runs, the time left shows beside the closed notch. |
 | **Clipboard** | Your last 40 copied texts and images. Click one to copy it again. Off until you turn it on. |
+| **Mirror** | Check how you look before a call. The camera starts only when you click, and nothing is recorded. |
 
 Perch can also replace the macOS volume and brightness pop-up with a small one beside the notch.
 
@@ -75,6 +76,10 @@ Perch has no Dock icon. Look for the bird in the menu bar, which has these optio
 - Set the length with the 5-minute and 1-minute buttons before you start, from 1 to 120 minutes.
 - The break starts by itself. The next focus session waits for you.
 
+**Mirror**
+- Click **Turn on camera**. It turns off when the panel closes, when you change tab, or after 5 minutes.
+- With more than one camera, choose one at the bottom left of the picture.
+
 ## Permissions
 
 Perch works without any of these. macOS asks the first time a feature needs one.
@@ -84,6 +89,7 @@ Perch works without any of these. macOS asks the first time a feature needs one.
 | Automation | The dark mode button, and controlling Spotify or Apple Music when they weren't the last to play |
 | Accessibility | Showing the volume and brightness keys in the notch |
 | Paste from Other Apps | Clipboard history |
+| Camera | The mirror |
 
 Perch makes no network requests. See [Privacy](docs/PRIVACY.md) for what it stores.
 

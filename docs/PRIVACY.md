@@ -14,6 +14,7 @@ Perch has no account, no analytics and no network code. Everything stays on your
 
 - **Clipboard:** only if you turn history on. Up to 40 items are kept in memory and forgotten when you turn it off or quit. Items that password managers mark as private are skipped, but one that doesn't mark them would be recorded.
 - **What's playing:** title, artist, album, artwork and position, only while the Home tab is open.
+- **Camera:** only after you click **Turn on camera** in the Mirror tab, and only until that tab closes. The picture is shown and never recorded or saved. The microphone is never used.
 - **Volume and brightness keys:** only if you turn on the notch display. Perch listens for the media keys and doesn't receive ordinary typing.
 - **Pointer position:** used to know when you reach the notch.
 - **System readings:** CPU, memory, disk and battery, only while the System tab is open.

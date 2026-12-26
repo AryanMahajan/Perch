@@ -78,6 +78,10 @@ If the helper can't run, Perch falls back to AppleScript for Spotify and Apple M
 
 The tray stores bookmarks, which follow a file when it's moved or renamed. Dragging out only offers a copy, so the receiving app can't move the original. The converter never overwrites: it adds a number if the name is taken.
 
+### Mirror
+
+The camera starts only from a click, never because the panel opened, since the notch is easy to touch by accident. `MirrorView` stops it when it disappears. Keep both if you change this code.
+
 ## Adding a tab
 
 1. Create a view and a `PerchModule` with an id, title, SF Symbol, panel size and content. `Modules/HomeModule.swift` is the shortest example.
