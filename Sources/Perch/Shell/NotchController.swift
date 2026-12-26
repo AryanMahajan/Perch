@@ -177,10 +177,11 @@ final class NotchController {
                 continue
             }
             let inside = geometry.contains(NSEvent.mouseLocation, size: state.selected.size)
-            if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
-
             let isMouseDown = NSEvent.pressedMouseButtons != 0
             if !isMouseDown { isIncomingDrag = false }
+            // A press that began in the panel, such as a selection rectangle, keeps the mouse until it's released.
+            let ignoresMouse = !inside && !(isMouseDown && !isIncomingDrag && !panel.ignoresMouseEvents)
+            if panel.ignoresMouseEvents != ignoresMouse { panel.ignoresMouseEvents = ignoresMouse }
 
             // Don't close in the middle of a drag that started in the panel, or of typing a task.
             let isTyping = panel.isKeyWindow && !model.todos.draft.isEmpty
