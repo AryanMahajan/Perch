@@ -8,7 +8,7 @@ Perch has no account, no analytics and no network code. Everything stays on your
 |---|---|---|
 | Tray: file names, locations and references, never the files themselves | `~/Library/Application Support/Perch/tray.json` | **Clear** in the Tray tab |
 | To-dos | `~/Library/Application Support/Perch/todos.json` | Delete them in the Focus tab |
-| Settings: timer lengths, and whether clipboard history and the volume display are on | macOS preferences for `local.perch.app` | `defaults delete local.perch.app` |
+| Settings: timer lengths, how the tray is sorted, and whether clipboard history and the volume display are on | macOS preferences for `local.perch.app` | `defaults delete local.perch.app` |
 
 ## What it reads but doesn't save
 

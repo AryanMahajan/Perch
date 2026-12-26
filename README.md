@@ -12,7 +12,7 @@ Move the pointer to the notch and Perch opens. Move away and it closes. When you
 |---|---|
 | **Home** | Clock and battery level, plus artwork, a progress bar you can drag, and playback buttons for whatever is playing: Spotify, Apple Music, a browser and other apps. Swipe sideways with two fingers to switch between players. |
 | **System** | CPU, memory, disk and battery. Volume and brightness sliders. Keep awake, dark mode, mute and lock. |
-| **Tray** | Drop files in, then drag them out to another app or AirDrop them. Right-click to convert images and PDFs. |
+| **Tray** | Drop files in, then drag them out to another app or AirDrop them, one or several at a time. Sort them by name, kind, size or date. Right-click to convert images and PDFs. |
 | **Focus** | A focus and break timer with a to-do list. While it runs, the time left shows beside the closed notch. |
 | **Clipboard** | Your last 40 copied texts and images. Click one to copy it again. Off until you turn it on. |
 | **Mirror** | Check how you look before a call. The camera starts only when you click, and nothing is recorded. |
@@ -68,6 +68,8 @@ Perch has no Dock icon. Look for the bird in the menu bar, which has these optio
 
 **Tray**
 - Drag a file up to the notch and the tray opens by itself. Drop it on **AirDrop** to send it straight away.
+- To select several files, Command-click them, Shift-click for a range, or drag a rectangle from an empty spot. Then drag any of them to take them all. AirDrop, Convert to and Remove also work on the whole selection.
+- **Sort** arranges by date added, name, kind, size or date modified. Scroll to see more files.
 - Double-click a file to open it. Right-click for Show in Finder, AirDrop, Convert to and Remove.
 - Your originals are never moved, changed or deleted. Dragging out always makes a copy.
 - Images convert to PNG, JPEG, HEIC or PDF. PDFs convert to one PNG or JPEG per page. New files are saved next to the original.

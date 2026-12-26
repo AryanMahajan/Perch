@@ -76,6 +76,8 @@ If the helper can't run, Perch falls back to AppleScript for Spotify and Apple M
 
 ### Files
 
+`TrayStore.items` stays in the order files were added; `arranged` is the sorted order on screen. `TrayGrid` holds the tile positions, which the view and the selection rectangle both use, so change them there.
+
 The tray stores bookmarks, which follow a file when it's moved or renamed. Dragging out only offers a copy, so the receiving app can't move the original. The converter never overwrites: it adds a number if the name is taken.
 
 ### Mirror
