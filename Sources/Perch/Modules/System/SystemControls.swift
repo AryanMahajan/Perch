@@ -12,6 +12,8 @@ final class SystemControls {
     /// Nil when the output or screen has no level Perch can change.
     private(set) var volume: Float?
     private(set) var brightness: Float?
+    private(set) var outputs: [AudioOutput.Device] = []
+    private(set) var outputID: AudioOutput.Device.ID?
     private(set) var message: String?
 
     @ObservationIgnored private var awakeAssertion = IOPMAssertionID(0)
@@ -24,6 +26,20 @@ final class SystemControls {
         isMuted = AudioOutput.isMuted
         volume = AudioOutput.volume
         brightness = BuiltInDisplay.brightness
+        // Setting an equal value would still redraw the tab, and close its menu.
+        let devices = AudioOutput.devices
+        if devices != outputs { outputs = devices }
+        if outputID != AudioOutput.currentID { outputID = AudioOutput.currentID }
+    }
+
+    // MARK: Sound output
+
+    var output: AudioOutput.Device? { outputs.first { $0.id == outputID } }
+
+    func selectOutput(_ device: AudioOutput.Device) {
+        message = AudioOutput.select(device.id) ? nil : "Couldn't switch to \(device.name)."
+        // Each output has its own volume and mute.
+        refresh()
     }
 
     func clearMessage() { message = nil }

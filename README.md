@@ -11,7 +11,7 @@ Move the pointer to the notch and Perch opens. Move away and it closes. When you
 | Tab | What it does |
 |---|---|
 | **Home** | Clock and battery level, including Bluetooth accessories that share theirs, plus artwork, a progress bar you can drag, and playback buttons for whatever is playing: Spotify, Apple Music, a browser and other apps. Swipe sideways with two fingers to switch between players. |
-| **System** | CPU, memory, disk and battery. Volume and brightness sliders. Keep awake, dark mode, mute and lock. |
+| **System** | CPU, memory, disk and battery. Volume and brightness sliders, and a button to switch between speakers and headphones. Keep awake, dark mode, mute and lock. |
 | **Tray** | Drop files in, then drag them out to another app or AirDrop them, one or several at a time. Sort them by name, kind, size or date. Right-click to convert images and PDFs. |
 | **Focus** | A focus and break timer with a to-do list. While it runs, the time left shows beside the closed notch. |
 | **Clipboard** | Your last 40 copied texts and images. Click one to copy it again, search, or pin the ones you use often. Off until you turn it on. |

@@ -26,7 +26,10 @@ private struct SystemView: View {
                 }
             }
             HStack(spacing: 16) {
-                LevelSlider(title: "Volume", symbol: volumeSymbol, value: controls.isMuted == true ? 0 : controls.volume) { controls.changeVolume(to: $0) }
+                HStack(spacing: 6) {
+                    LevelSlider(title: "Volume", symbol: volumeSymbol, value: controls.isMuted == true ? 0 : controls.volume) { controls.changeVolume(to: $0) }
+                    if !controls.outputs.isEmpty { outputMenu }
+                }
                 LevelSlider(title: "Brightness", symbol: "sun.max.fill", value: controls.brightness) { controls.changeBrightness(to: $0) }
             }
             if let message = controls.message {
@@ -50,6 +53,31 @@ private struct SystemView: View {
             }
         }
         .onDisappear { controls.clearMessage() }
+    }
+
+    private var outputMenu: some View {
+        Menu {
+            Picker("Sound output", selection: Binding(
+                get: { controls.outputID },
+                set: { id in if let device = controls.outputs.first(where: { $0.id == id }) { controls.selectOutput(device) } }
+            )) {
+                ForEach(controls.outputs) { Label($0.name, systemImage: $0.symbol).tag(Optional($0.id)) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: controls.output?.symbol ?? "hifispeaker.fill")
+                .font(.system(size: 12, weight: .medium))
+                .frame(width: 30, height: 24)
+                .background(.white.opacity(0.13), in: .capsule)
+                .contentShape(.capsule)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.pressable)
+        .fixedSize()
+        .help("Sound output: \(controls.output?.name ?? "unknown")")
+        .accessibilityLabel("Sound output")
+        .accessibilityValue(controls.output?.name ?? "unknown")
     }
 
     private var volumeSymbol: String {
