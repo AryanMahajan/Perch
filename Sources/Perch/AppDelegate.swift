@@ -7,6 +7,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let tabsMenu = NSMenu()
     private let shortcutMenu = NSMenu()
     private let hotKey = HotKey()
+    private let updater = Updater()
+    private let updateItem = NSMenuItem(title: "", action: #selector(checkForUpdates), keyEquivalent: "")
+    private let autoUpdateItem = NSMenuItem(title: "Check for Updates Automatically", action: #selector(toggleAutoUpdate), keyEquivalent: "")
     private var notch: NotchController?
     private var statusItem: NSStatusItem?
 
@@ -33,9 +36,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(levelsItem)
         menu.addItem(loginItem)
         menu.addItem(.separator())
+        updateItem.target = self
+        autoUpdateItem.target = self
+        menu.addItem(updateItem)
+        menu.addItem(autoUpdateItem)
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Perch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         statusItem = item
+        updater.onChange = { [weak self] in self?.showUpdateState() }
+        showUpdateState()
+        updater.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) { model.notes.save() }
@@ -47,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         for item in shortcutMenu.items { item.state = item.representedObject as? String == hotKey.choice.rawValue ? .on : .off }
         levelsItem.state = model.levels.isEnabled ? .on : .off
+        autoUpdateItem.state = updater.isAutomatic ? .on : .off
         loginItem.state = LoginItem.isEnabled ? .on : .off
     }
 
@@ -71,6 +83,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func resetTabs() { model.tabs.reset() }
+
+    /// A waiting update puts a dot beside the bird. The notch itself stays empty.
+    private func showUpdateState() {
+        updateItem.title = updater.isBusy ? "Updating…" : updater.available.map { "Update to Perch \($0.version)…" } ?? "Check for Updates…"
+        updateItem.action = updater.isBusy ? nil : #selector(checkForUpdates)
+        let hasUpdate = updater.available != nil
+        statusItem?.length = hasUpdate ? NSStatusItem.variableLength : NSStatusItem.squareLength
+        statusItem?.button?.title = hasUpdate ? "•" : ""
+        statusItem?.button?.imagePosition = hasUpdate ? .imageLeading : .imageOnly
+        statusItem?.button?.toolTip = updater.available.map { "Perch \($0.version) is available" }
+    }
+
+    @objc private func checkForUpdates() { Task { await updater.checkNow() } }
+
+    @objc private func toggleAutoUpdate() { updater.toggleAutomatic() }
 
     @objc private func toggleLevels() { model.levels.toggle() }
 
