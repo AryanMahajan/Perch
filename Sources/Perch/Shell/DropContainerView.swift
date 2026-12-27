@@ -40,7 +40,7 @@ final class DropContainerView: NSView {
 
     private func update(_ sender: any NSDraggingInfo) -> NSDragOperation {
         // Ignore files dragged out of the tray itself.
-        guard state.isExpanded, !(sender.draggingSource is FileDragNSView) else { return [] }
+        guard state.isExpanded, state.hasTray, !(sender.draggingSource is FileDragNSView) else { return [] }
         // Never accept a move: the source app might delete its file, and the tray only keeps a reference.
         guard let operation = [NSDragOperation.copy, .link, .generic].first(where: sender.draggingSourceOperationMask.contains) else { return [] }
         state.select(PerchModule.trayID)

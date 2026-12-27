@@ -34,6 +34,7 @@ struct NotchView: View {
         .animation(animation, value: expanded)
         .animation(animation, value: state.selected.id)
         .animation(animation, value: state.closedSize)
+        .animation(animation, value: state.modules.map(\.id))
         .environment(\.colorScheme, .dark)
     }
 
@@ -146,7 +147,7 @@ struct NotchView: View {
     private func tabButton(_ module: PerchModule) -> some View {
         let isSelected = module.id == state.selected.id
         return Button {
-            state.selected = module
+            state.select(module.id)
         } label: {
             Image(systemName: module.symbol)
                 .font(.system(size: 12, weight: .semibold))
@@ -157,5 +158,14 @@ struct NotchView: View {
         .help(module.title)
         .accessibilityLabel(module.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .contextMenu {
+            Button("Move Left") { state.model.tabs.move(module.id, by: -1, in: state.model.modules) }
+                .disabled(module.id == state.modules.first?.id)
+            Button("Move Right") { state.model.tabs.move(module.id, by: 1, in: state.model.modules) }
+                .disabled(module.id == state.modules.last?.id)
+            Divider()
+            Button("Hide \(module.title)") { state.model.tabs.toggle(module.id, in: state.model.modules) }
+                .disabled(state.modules.count < 2)
+        }
     }
 }

@@ -6,17 +6,28 @@ import SwiftUI
 final class NotchState {
     var isExpanded = false
     var notchSize = CGSize.zero
-    let modules: [PerchModule]
     let model: AppModel
-    var selected: PerchModule
+    private var selectedID: String
+    private let first: PerchModule
 
     init?(model: AppModel) {
         let modules = model.modules
         guard let first = modules.first else { return nil }
-        self.modules = modules
         self.model = model
-        selected = first
+        self.first = first
+        selectedID = first.id
     }
+
+    /// The visible tabs. The first half goes left of the notch, the rest right.
+    var modules: [PerchModule] { model.tabs.visible(model.modules) }
+
+    /// Falls back to the first tab if the selected one gets hidden.
+    var selected: PerchModule {
+        let modules = modules
+        return modules.first { $0.id == selectedID } ?? modules.first ?? first
+    }
+
+    var hasTray: Bool { modules.contains { $0.id == PerchModule.trayID } }
 
     /// What the closed notch shows beside the camera, most important first.
     enum LiveActivity { case none, level, timer }
@@ -38,12 +49,19 @@ final class NotchState {
     }
 
     func select(_ id: String) {
-        guard selected.id != id, let module = modules.first(where: { $0.id == id }) else { return }
-        selected = module
+        guard selected.id != id, modules.contains(where: { $0.id == id }) else { return }
+        selectedID = id
+    }
+
+    /// Goes to the next or previous tab, and round again at the ends.
+    func selectNext(by step: Int) {
+        let modules = modules
+        guard let index = modules.firstIndex(where: { $0.id == selected.id }) else { return }
+        select(modules[(index + step + modules.count) % modules.count].id)
     }
 
     var maxPanelSize: CGSize {
-        CGSize(width: modules.map(\.size.width).max() ?? 0, height: modules.map(\.size.height).max() ?? 0)
+        CGSize(width: model.modules.map(\.size.width).max() ?? 0, height: model.modules.map(\.size.height).max() ?? 0)
     }
 }
 
@@ -132,7 +150,7 @@ final class NotchController {
 
     /// Opens the tray when a file is dragged up to the notch.
     private func fileDragged() {
-        guard !state.isExpanded, geometry.isNearNotch(NSEvent.mouseLocation),
+        guard !state.isExpanded, state.hasTray, geometry.isNearNotch(NSEvent.mouseLocation),
               dragPasteboard.changeCount != dragCountAtMouseDown,
               dragPasteboard.types?.contains(.fileURL) == true else { return }
         isIncomingDrag = true

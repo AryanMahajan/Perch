@@ -4,6 +4,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let model = AppModel()
     private let levelsItem = NSMenuItem(title: "Show Volume and Brightness in Notch", action: #selector(toggleLevels), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Start at Login", action: #selector(toggleLogin), keyEquivalent: "")
+    private let tabsMenu = NSMenu()
     private var notch: NotchController?
     private var statusItem: NSStatusItem?
 
@@ -17,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         levelsItem.target = self
         loginItem.target = self
+        tabsMenu.delegate = self
+        menu.addItem(withTitle: "Tabs", action: nil, keyEquivalent: "").submenu = tabsMenu
         menu.addItem(levelsItem)
         menu.addItem(loginItem)
         menu.addItem(.separator())
@@ -26,9 +29,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === tabsMenu {
+            updateTabsMenu()
+            return
+        }
         levelsItem.state = model.levels.isEnabled ? .on : .off
         loginItem.state = LoginItem.isEnabled ? .on : .off
     }
+
+    private func updateTabsMenu() {
+        tabsMenu.removeAllItems()
+        for module in model.tabs.arranged(model.modules) {
+            let item = tabsMenu.addItem(withTitle: module.title, action: #selector(toggleTab(_:)), keyEquivalent: "")
+            item.representedObject = module.id
+            item.state = model.tabs.isVisible(module.id, in: model.modules) ? .on : .off
+            item.target = self
+        }
+        tabsMenu.addItem(.separator())
+        tabsMenu.addItem(withTitle: "Show All in Standard Order", action: #selector(resetTabs), keyEquivalent: "").target = self
+    }
+
+    @objc private func toggleTab(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? String { model.tabs.toggle(id, in: model.modules) }
+    }
+
+    @objc private func resetTabs() { model.tabs.reset() }
 
     @objc private func toggleLevels() { model.levels.toggle() }
 

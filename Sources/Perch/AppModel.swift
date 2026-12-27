@@ -9,10 +9,11 @@ final class AppModel {
     let clipboard: ClipboardStore
     let mirror: Mirror
     let levels: LevelsController
+    let tabs: TabLayout
 
     init(tray: TrayStore = TrayStore(), timer: FocusTimer = FocusTimer(defaults: .standard), todos: TodoStore = TodoStore(),
          music: MusicPlayer = MusicPlayer(), clipboard: ClipboardStore = ClipboardStore(), mirror: Mirror = Mirror(),
-         levels: LevelsController = LevelsController()) {
+         levels: LevelsController = LevelsController(), tabs: TabLayout = TabLayout()) {
         self.tray = tray
         self.timer = timer
         self.todos = todos
@@ -20,10 +21,11 @@ final class AppModel {
         self.clipboard = clipboard
         self.mirror = mirror
         self.levels = levels
+        self.tabs = tabs
     }
 
-    /// In tab order. The first half goes left of the notch, the rest right.
-    var modules: [PerchModule] {
-        [.home(music), .system, .tray(tray), .focus(timer, todos: todos), .clipboard(clipboard), .mirror(mirror)]
-    }
+    /// Every tab, in the standard order. `TabLayout` decides which are shown and where.
+    private(set) lazy var modules: [PerchModule] = [
+        .home(music), .system, .tray(tray), .focus(timer, todos: todos), .clipboard(clipboard), .mirror(mirror),
+    ]
 }
