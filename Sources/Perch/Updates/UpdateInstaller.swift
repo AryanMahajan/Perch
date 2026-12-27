@@ -5,11 +5,12 @@ import Security
 /// Downloads a release, checks it, and puts it in place of the running app.
 nonisolated enum UpdateInstaller {
     enum Failure: LocalizedError {
-        case notInstalled, badDownload, badApp, noAccess
+        case notInstalled, noDownload, badDownload, badApp, noAccess
 
         var errorDescription: String? {
             switch self {
             case .notInstalled: "Move Perch to your Applications folder and open it from there first."
+            case .noDownload: "The new version couldn't be downloaded. If it has only just come out, GitHub may need another minute. Nothing was changed."
             case .badDownload: "The download was incomplete or doesn't match the published version. Nothing was changed."
             case .badApp: "The downloaded app didn't pass its checks. Nothing was changed."
             case .noAccess: "macOS didn't let Perch replace itself. You can download the new version and drag it to Applications."
@@ -19,12 +20,27 @@ nonisolated enum UpdateInstaller {
 
     @concurrent static func install(_ release: Release, replacing app: URL) async throws {
         try checkLocation(app)
-        let (file, response) = try await URLSession(configuration: .ephemeral).download(from: release.download)
+        let file = try await download(release.download)
         defer { try? FileManager.default.removeItem(at: file) }
-        guard (response as? HTTPURLResponse)?.statusCode == 200,
-              let data = try? Data(contentsOf: file, options: .mappedIfSafe),
+        guard let data = try? Data(contentsOf: file, options: .mappedIfSafe),
               SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == release.checksum else { throw Failure.badDownload }
         try install(diskImage: file, version: release.version, replacing: app)
+    }
+
+    /// For the first moments after a release, GitHub lists the file but answers "not found" when asked for it.
+    /// So a failed download is tried again for about 40 seconds before giving up.
+    @concurrent static func download(_ url: URL, configuration: URLSessionConfiguration = .ephemeral,
+                                     retryDelays: [Duration] = [.seconds(3), .seconds(6), .seconds(12), .seconds(20)]) async throws -> URL {
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+        for delay in retryDelays.map(Optional.some) + [nil] {
+            if let (file, response) = try? await session.download(from: url) {
+                if (response as? HTTPURLResponse)?.statusCode == 200 { return file }
+                try? FileManager.default.removeItem(at: file)
+            }
+            if let delay { try await Task.sleep(for: delay) }
+        }
+        throw Failure.noDownload
     }
 
     /// Everything is checked before the old app is touched, and the swap happens in one step.
