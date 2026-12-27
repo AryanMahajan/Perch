@@ -44,7 +44,8 @@ Sources/Perch/
   Shell/               The notch window: position, opening, closing, shape, tabs
   Modules/             One folder or file per tab
   Levels/              Volume and brightness display beside the closed notch
-  Support/             Audio, display, AppleScript and login item helpers
+  Updates/             Update check and installer
+  Support/             Shortcut, audio, display, AppleScript and login item helpers
 Sources/PerchNowPlaying/   Media helper, loaded by a separate process
 Resources/             Info.plist and icons
 scripts/               Build and icon scripts
@@ -84,11 +85,17 @@ The tray stores bookmarks, which follow a file when it's moved or renamed. Dragg
 
 The camera starts only from a click, never because the panel opened, since the notch is easy to touch by accident. `MirrorView` stops it when it disappears. Keep both if you change this code.
 
+### Updates
+
+`Updater` asks GitHub for the latest release and offers it in the menu. `UpdateInstaller` downloads the DMG, compares its SHA-256 with the one GitHub lists, checks the version, bundle identifier and signature, and swaps the app in one step. Nothing is touched if a check fails.
+
+Builds are signed ad-hoc, so the signature shows that the app is intact, not who made it. Trust rests on the GitHub account that publishes the releases. The release asset has to be named `Perch-<version>.dmg`.
+
 ## Adding a tab
 
 1. Create a view and a `PerchModule` with an id, title, SF Symbol, panel size and content. `Modules/HomeModule.swift` is the shortest example.
 2. If it has state that should survive the panel closing, add the store to `AppModel`.
-3. Add it to `modules` in `AppModel`. The first half of the list goes left of the notch and the rest goes right.
+3. Add it to `modules` in `AppModel`. `TabLayout` handles the order and hiding. The first half of the visible tabs goes left of the notch and the rest goes right.
 
 A tab's view only exists while it's selected and the panel is open. Do repeating work in `.task`, so it stops when the tab closes.
 

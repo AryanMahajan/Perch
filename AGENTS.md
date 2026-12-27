@@ -77,7 +77,7 @@ There is no test suite yet, so run the app and try what you changed.
 These protect the people using Perch. A pull request that breaks one won't be merged.
 
 1. **Never move, change or delete someone's files.** The tray holds references and only offers copies. The converter always writes a new file.
-2. **No network requests, analytics or accounts.** If a feature truly needs the network, open an issue first.
+2. **No analytics or accounts, and no network requests except updates.** The update check only talks to GitHub, can be turned off, and never installs without a click. If another feature truly needs the network, open an issue first.
 3. **Stay invisible when idle.** Only a running timer or a volume or brightness change may show beside the closed notch. Music may not.
 4. **Commands go to the right player or nowhere.** Keep the active-player check described in the development guide.
 5. **Ask for permissions only when a feature needs them,** and keep working if the answer is no. Anything that records what people do is off by default.
