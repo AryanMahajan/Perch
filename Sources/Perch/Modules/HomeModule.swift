@@ -18,7 +18,7 @@ private struct HomeView: View {
         HStack(spacing: 22) {
             VStack(spacing: 6) {
                 clock
-                BatteryLabel()
+                BatteryLabel(accessoryLimit: player.current == nil ? 4 : 1)
                 if player.players.count > 1 { PlayerSwitcher(player: player).transition(.opacity) }
                 if player.needsPermission {
                     Text("For music, allow Perch in System Settings → Privacy & Security → Automation")
