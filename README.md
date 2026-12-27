@@ -71,7 +71,7 @@ Perch has no Dock icon. Look for the bird in the menu bar, which has these optio
 - Right-click a tab to move or hide it. Bring it back under **Tabs** in the bird menu.
 
 **Updates**
-- Perch looks for a new version on GitHub once a day. When there is one, a dot appears beside the bird. Open the menu and choose **Update to Perch…** to install it.
+- Perch looks for a new version on GitHub once a day. When there is one, the bird turns yellow. Open the menu and choose **Update to Perch…** to install it.
 - Nothing is installed until you click. Turn off **Check for Updates Automatically** to keep Perch completely offline.
 - macOS may ask for permissions again after an update.
 

@@ -20,7 +20,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.mainMenu = Self.editMenu()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = Self.menuBarIcon()
         let menu = NSMenu()
         menu.delegate = self
         levelsItem.target = self
@@ -84,14 +83,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func resetTabs() { model.tabs.reset() }
 
-    /// A waiting update puts a dot beside the bird. The notch itself stays empty.
+    /// A waiting update turns the bird yellow. The notch itself stays empty.
     private func showUpdateState() {
         updateItem.title = updater.isBusy ? "Updating…" : updater.available.map { "Update to Perch \($0.version)…" } ?? "Check for Updates…"
         updateItem.action = updater.isBusy ? nil : #selector(checkForUpdates)
-        let hasUpdate = updater.available != nil
-        statusItem?.length = hasUpdate ? NSStatusItem.variableLength : NSStatusItem.squareLength
-        statusItem?.button?.title = hasUpdate ? "•" : ""
-        statusItem?.button?.imagePosition = hasUpdate ? .imageLeading : .imageOnly
+        statusItem?.button?.image = Self.menuBarIcon(hasUpdate: updater.available != nil)
         statusItem?.button?.toolTip = updater.available.map { "Perch \($0.version) is available" }
     }
 
@@ -103,13 +99,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleLogin() { LoginItem.toggle() }
 
-    private static func menuBarIcon() -> NSImage? {
+    static func menuBarIcon(hasUpdate: Bool) -> NSImage? {
         let image = Bundle.main.image(forResource: "MenuBarIcon") ?? NSImage(systemSymbolName: "bird", accessibilityDescription: nil)
         image?.size = NSSize(width: 18, height: 18)
         // Lets macOS colour it to suit the menu bar.
         image?.isTemplate = true
         image?.accessibilityDescription = "Perch"
-        return image
+        guard hasUpdate, let image else { return image }
+        // Coloured by hand, because the menu bar ignores a tint on template images.
+        let yellow = NSImage(size: image.size, flipped: false) { rect in
+            image.draw(in: rect)
+            NSColor.systemYellow.set()
+            rect.fill(using: .sourceAtop)
+            return true
+        }
+        yellow.accessibilityDescription = "Perch, update available"
+        return yellow
     }
 
     /// Never visible, but without it Command-C, V, X, A and Z don't work in text fields.
