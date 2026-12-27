@@ -38,6 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
     }
 
+    func applicationWillTerminate(_ notification: Notification) { model.notes.save() }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         if menu === tabsMenu {
             updateTabsMenu()

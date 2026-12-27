@@ -7,18 +7,20 @@ final class AppModel {
     let todos: TodoStore
     let music: MusicPlayer
     let clipboard: ClipboardStore
+    let notes: NotesStore
     let mirror: Mirror
     let levels: LevelsController
     let tabs: TabLayout
 
     init(tray: TrayStore = TrayStore(), timer: FocusTimer = FocusTimer(defaults: .standard), todos: TodoStore = TodoStore(),
-         music: MusicPlayer = MusicPlayer(), clipboard: ClipboardStore = ClipboardStore(), mirror: Mirror = Mirror(),
+         music: MusicPlayer = MusicPlayer(), clipboard: ClipboardStore = ClipboardStore(), notes: NotesStore = NotesStore(), mirror: Mirror = Mirror(),
          levels: LevelsController = LevelsController(), tabs: TabLayout = TabLayout()) {
         self.tray = tray
         self.timer = timer
         self.todos = todos
         self.music = music
         self.clipboard = clipboard
+        self.notes = notes
         self.mirror = mirror
         self.levels = levels
         self.tabs = tabs
@@ -26,6 +28,6 @@ final class AppModel {
 
     /// Every tab, in the standard order. `TabLayout` decides which are shown and where.
     private(set) lazy var modules: [PerchModule] = [
-        .home(music), .system, .tray(tray), .focus(timer, todos: todos), .clipboard(clipboard), .mirror(mirror),
+        .home(music), .system, .tray(tray), .focus(timer, todos: todos), .clipboard(clipboard), .notes(notes), .mirror(mirror),
     ]
 }

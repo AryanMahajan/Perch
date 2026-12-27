@@ -250,7 +250,8 @@ final class NotchController {
             if panel.ignoresMouseEvents != ignoresMouse { panel.ignoresMouseEvents = ignoresMouse }
 
             // Don't close in the middle of a drag that started in the panel, or of typing a task.
-            let isTyping = panel.isKeyWindow && (!model.todos.draft.isEmpty || !model.clipboard.search.isEmpty)
+            let isTyping = panel.isKeyWindow && (!model.todos.draft.isEmpty || !model.clipboard.search.isEmpty
+                || (state.selected.id == PerchModule.notesID && panel.firstResponder is NSTextView))
             if inside { isHeldByKeyboard = false }
             if inside || isTyping || isHeldByKeyboard || isPinned || isMenuOpen || (isMouseDown && !isIncomingDrag) {
                 leftAt = nil
