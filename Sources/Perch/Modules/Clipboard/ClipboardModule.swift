@@ -2,7 +2,7 @@ import SwiftUI
 
 extension PerchModule {
     static func clipboard(_ store: ClipboardStore) -> PerchModule {
-        PerchModule(id: "clipboard", title: "Clipboard", symbol: "doc.on.clipboard", size: CGSize(width: 540, height: 236)) {
+        PerchModule(id: "clipboard", title: "Clipboard", symbol: "doc.on.clipboard", size: CGSize(width: 540, height: 272)) {
             AnyView(ClipboardView(store: store))
         }
     }
@@ -15,7 +15,7 @@ private struct ClipboardView: View {
         Group {
             if !store.isEnabled {
                 intro
-            } else if store.items.isEmpty {
+            } else if store.items.isEmpty && store.pinned.isEmpty {
                 VStack(spacing: 6) {
                     Text("Things you copy will show up here").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
                     accessHint
@@ -28,16 +28,20 @@ private struct ClipboardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.top, 10)
-        .animation(.smooth(duration: 0.25), value: store.items.map(\.id))
+        .animation(.smooth(duration: 0.25), value: store.results.map(\.id))
         .animation(.smooth(duration: 0.25), value: store.isEnabled)
         .onAppear { store.check() }
-        .onDisappear { store.clearCopiedMark() }
+        .onDisappear {
+            store.clearCopiedMark()
+            store.search = ""
+        }
     }
 
     private var intro: some View {
         VStack(spacing: 10) {
             Text("Keep a history of what you copy?").font(.system(size: 14, weight: .semibold))
-            Text("It stays in memory on this Mac and is forgotten when Perch quits.\nItems marked private by password managers are skipped.")
+            Text("It stays in memory on this Mac and is forgotten when Perch quits.\nItems marked private by password managers are skipped."
+                + (store.pinned.isEmpty ? "" : "\nYour pinned items are kept, and come back when you turn it on."))
                 .font(.system(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button("Turn on") { store.setEnabled(true) }
                 .buttonStyle(.pressable)
@@ -57,22 +61,60 @@ private struct ClipboardView: View {
 
     private var list: some View {
         VStack(spacing: 6) {
+            searchField
+            if store.results.isEmpty {
+                Text("No matches").font(.system(size: 12)).foregroundStyle(.secondary).frame(maxHeight: .infinity)
+            }
             ScrollView {
                 LazyVStack(spacing: 2) {
-                    ForEach(store.items) { ClipboardRow(item: $0, store: store) }
+                    ForEach(store.results) { ClipboardRow(item: $0, store: store) }
                 }
             }
             .scrollIndicators(.never)
+            .frame(maxHeight: store.results.isEmpty ? 0 : .infinity)
             accessHint
             HStack(spacing: 14) {
                 Text("Click to copy again").foregroundStyle(.secondary)
                 Spacer()
                 Button("Turn off") { store.setEnabled(false) }.buttonStyle(.quiet)
-                Button("Clear") { store.removeAll() }.buttonStyle(.quiet)
+                Button("Clear") { store.removeAll() }
+                    .buttonStyle(.quiet)
+                    .disabled(store.items.isEmpty)
+                    .help("Forgets everything except what you pinned")
             }
             .font(.system(size: 11, weight: .medium))
             .padding(.horizontal, 10)
         }
+    }
+}
+
+private extension ClipboardView {
+    var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+            TextField("", text: Binding(get: { store.search }, set: { store.search = $0 }))
+                .textFieldStyle(.plain)
+                .font(.system(size: 12))
+                .onSubmit { if !store.search.isEmpty, let first = store.results.first { store.copy(first) } }
+                .accessibilityLabel("Search clipboard history")
+                .background(alignment: .leading) {
+                    // The built-in placeholder is as bright as typed text here.
+                    if store.search.isEmpty {
+                        Text("Search, and press Return to copy the first match")
+                            .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5)).accessibilityHidden(true)
+                    }
+                }
+            if !store.search.isEmpty {
+                Button { store.search = "" } label: {
+                    Image(systemName: "xmark.circle.fill").font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 28)
+        .background(.white.opacity(0.13), in: .capsule)
     }
 }
 
@@ -87,6 +129,7 @@ private struct ClipboardRow: View {
         self.store = store
     }
 
+    private var isPinned: Bool { store.isPinned(item.id) }
     private var isCopied: Bool { store.lastCopiedID == item.id }
 
     var body: some View {
@@ -104,6 +147,15 @@ private struct ClipboardRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.pressable)
+            if isHovered.wrappedValue || isPinned {
+                Button { store.togglePin(item) } label: {
+                    Image(systemName: isPinned ? "pin.fill" : "pin").font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(isPinned ? .primary : .secondary)
+                }
+                .buttonStyle(.pressable)
+                .help(isPinned ? "Unpin" : "Pin to the top. Pinned items are saved on this Mac.")
+                .accessibilityLabel(isPinned ? "Unpin" : "Pin")
+            }
             if isHovered.wrappedValue {
                 Button { store.remove(item.id) } label: {
                     Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
