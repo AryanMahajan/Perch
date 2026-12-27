@@ -13,6 +13,7 @@
     <key>NSAppleEventsUsageDescription</key><string>Perch switches between light and dark mode, and can control Spotify or Apple Music.</string>
     <key>NSCameraUsageDescription</key><string>Perch shows you the camera picture so you can check how you look. Nothing is recorded or saved.</string>
     <key>NSCameraUseContinuityCameraDeviceType</key><true/>
+    <key>NSMicrophoneUsageDescription</key><string>Perch shows how loud your microphone hears you, so you can check it before a call. Nothing is recorded or saved.</string>
     <key>LSUIElement</key><true/>
 </dict>
 </plist>

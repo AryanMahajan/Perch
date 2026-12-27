@@ -9,6 +9,7 @@ final class AppModel {
     let clipboard: ClipboardStore
     let notes: NotesStore
     let mirror: Mirror
+    let mic = MicCheck()
     let levels: LevelsController
     let tabs: TabLayout
 
@@ -28,6 +29,6 @@ final class AppModel {
 
     /// Every tab, in the standard order. `TabLayout` decides which are shown and where.
     private(set) lazy var modules: [PerchModule] = [
-        .home(music), .system, .tray(tray), .focus(timer, todos: todos), .clipboard(clipboard), .notes(notes), .mirror(mirror),
+        .home(music), .system, .tray(tray), .focus(timer, todos: todos), .clipboard(clipboard), .notes(notes), .mirror(mirror, mic: mic),
     ]
 }
