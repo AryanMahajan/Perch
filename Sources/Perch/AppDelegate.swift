@@ -5,11 +5,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let levelsItem = NSMenuItem(title: "Show Volume and Brightness in Notch", action: #selector(toggleLevels), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Start at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private let tabsMenu = NSMenu()
+    private let shortcutMenu = NSMenu()
+    private let hotKey = HotKey()
     private var notch: NotchController?
     private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         notch = NotchController(model: model)
+        hotKey.onPress = { [weak self] in self?.notch?.toggleFromKeyboard() }
+        hotKey.start()
         NSApp.mainMenu = Self.editMenu()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -20,6 +24,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         loginItem.target = self
         tabsMenu.delegate = self
         menu.addItem(withTitle: "Tabs", action: nil, keyEquivalent: "").submenu = tabsMenu
+        for choice in HotKey.Choice.allCases {
+            let item = shortcutMenu.addItem(withTitle: choice.title, action: #selector(chooseShortcut(_:)), keyEquivalent: "")
+            item.representedObject = choice.rawValue
+            item.target = self
+        }
+        menu.addItem(withTitle: "Open with Shortcut", action: nil, keyEquivalent: "").submenu = shortcutMenu
         menu.addItem(levelsItem)
         menu.addItem(loginItem)
         menu.addItem(.separator())
@@ -33,8 +43,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             updateTabsMenu()
             return
         }
+        for item in shortcutMenu.items { item.state = item.representedObject as? String == hotKey.choice.rawValue ? .on : .off }
         levelsItem.state = model.levels.isEnabled ? .on : .off
         loginItem.state = LoginItem.isEnabled ? .on : .off
+    }
+
+    @objc private func chooseShortcut(_ sender: NSMenuItem) {
+        if let choice = (sender.representedObject as? String).flatMap(HotKey.Choice.init) { hotKey.choose(choice) }
     }
 
     private func updateTabsMenu() {

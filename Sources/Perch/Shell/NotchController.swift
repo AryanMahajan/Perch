@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Observation
 import SwiftUI
 
@@ -86,6 +87,9 @@ final class NotchController {
     private var isIncomingDrag = false
     private var isMenuOpen = false
     private var swipeMonitor: Any?
+    private var keyMonitor: Any?
+    /// Opened with the shortcut, so it stays open without the pointer until you point at it, press Escape or click elsewhere.
+    private var isHeldByKeyboard = false
     private let swipes = SwipeTracker()
     private var openTask: Task<Void, Never>?
     private var trackingTask: Task<Void, Never>?
@@ -118,6 +122,11 @@ final class NotchController {
             let isSwipe = MainActor.assumeIsolated { self?.handleScroll(event) ?? false }
             return isSwipe ? nil : event
         }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            nonisolated(unsafe) let event = event
+            let isUsed = MainActor.assumeIsolated { self?.handleKey(event) ?? false }
+            return isUsed ? nil : event
+        }
         // An open context menu can extend past the panel, which must not close underneath it.
         for (name, isOpen) in [(NSMenu.didBeginTrackingNotification, true), (NSMenu.didEndTrackingNotification, false)] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -135,10 +144,49 @@ final class NotchController {
 
     private func handleMouse(_ type: NSEvent.EventType) {
         switch type {
-        case .leftMouseDown: dragCountAtMouseDown = dragPasteboard.changeCount
+        case .leftMouseDown:
+            dragCountAtMouseDown = dragPasteboard.changeCount
+            // Only clicks in other apps arrive here.
+            if state.isExpanded, !isPinned, !isMenuOpen { close() }
         case .leftMouseDragged: fileDragged()
         default: pointerMoved()
         }
+    }
+
+    /// The shortcut opens Perch with the keyboard, or closes it again.
+    func toggleFromKeyboard() {
+        if state.isExpanded {
+            close()
+            return
+        }
+        open()
+        isHeldByKeyboard = true
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    /// Escape closes, arrows and Command-number switch tabs. Arrows still move the cursor in text.
+    private func handleKey(_ event: NSEvent) -> Bool {
+        guard event.window === panel, state.isExpanded else { return false }
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        if modifiers == .command, let number = event.charactersIgnoringModifiers.flatMap({ Int($0) }),
+           state.modules.indices.contains(number - 1) {
+            state.select(state.modules[number - 1].id)
+            return true
+        }
+        guard modifiers.isEmpty else { return false }
+        let editor = panel.firstResponder as? NSTextView
+        // Escape and arrows also pick from the suggestions of Chinese, Japanese and other input methods.
+        if editor?.hasMarkedText() == true { return false }
+        switch Int(event.keyCode) {
+        case kVK_LeftArrow, kVK_RightArrow:
+            guard editor?.string.isEmpty ?? true else { return false }
+            state.selectNext(by: Int(event.keyCode) == kVK_RightArrow ? 1 : -1)
+        case kVK_Escape:
+            close()
+        default:
+            return false
+        }
+        return true
     }
 
     /// Swiping sideways on Home switches between players.
@@ -203,7 +251,8 @@ final class NotchController {
 
             // Don't close in the middle of a drag that started in the panel, or of typing a task.
             let isTyping = panel.isKeyWindow && !model.todos.draft.isEmpty
-            if inside || isTyping || isPinned || isMenuOpen || (isMouseDown && !isIncomingDrag) {
+            if inside { isHeldByKeyboard = false }
+            if inside || isTyping || isHeldByKeyboard || isPinned || isMenuOpen || (isMouseDown && !isIncomingDrag) {
                 leftAt = nil
             } else if let since = leftAt {
                 if clock.now - since >= Self.closeDelay {
@@ -220,6 +269,7 @@ final class NotchController {
     private func close() {
         trackingTask?.cancel()
         trackingTask = nil
+        isHeldByKeyboard = false
         panel.ignoresMouseEvents = true
         if panel.isKeyWindow {
             // Hands the keyboard back to the app you were using.
