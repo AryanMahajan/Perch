@@ -1,14 +1,33 @@
 import SwiftUI
 
+/// A square picture. Video thumbnails are wide, so they're shown whole over a blurred copy of themselves.
+/// That also keeps them sharper: browsers only share small ones, and filling the square would enlarge them more.
 struct ArtworkView: View {
     let image: NSImage?
     let size: CGFloat
     let radius: CGFloat
 
+    /// Album covers that are a few pixels off square still fill it.
+    static func fills(_ size: CGSize) -> Bool {
+        guard size.width > 0, size.height > 0 else { return true }
+        return (0.9...1.1).contains(size.width / size.height)
+    }
+
     var body: some View {
         ZStack {
             if let image {
-                Image(nsImage: image).resizable().scaledToFill().transition(.opacity)
+                Group {
+                    if Self.fills(image.size) {
+                        Image(nsImage: image).resizable().interpolation(.high).scaledToFill()
+                    } else {
+                        Image(nsImage: image).resizable().scaledToFill()
+                            .frame(width: size, height: size)
+                            .blur(radius: size * 0.12, opaque: true)
+                            .overlay(.black.opacity(0.3))
+                        Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
+                    }
+                }
+                .transition(.opacity)
             } else {
                 Rectangle().fill(.white.opacity(0.13))
                 Image(systemName: "music.note").font(.system(size: size * 0.4)).foregroundStyle(.secondary)

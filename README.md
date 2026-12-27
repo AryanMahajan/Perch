@@ -126,6 +126,7 @@ The only thing Perch uses the internet for is updates, from GitHub, and you can 
 
 ## Known limits
 
+- Video thumbnails from Chrome can look soft, because it only gives macOS a small picture.
 - Not yet tested with full-screen apps or external displays.
 - Some features use private macOS functions, so a macOS update could break them. [Development](docs/DEVELOPMENT.md#private-macos-functions) lists them. For the same reason, Perch can't be sold on the Mac App Store.
 
